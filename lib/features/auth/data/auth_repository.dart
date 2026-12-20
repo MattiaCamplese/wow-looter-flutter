@@ -29,6 +29,25 @@ class AuthRepository {
     return json['enabled'] == true;
   }
 
+  /// Accesso dello staff (`POST /api/auth/staff/login`): nome utente e
+  /// password, risposta con il token. Dopo troppi tentativi sbagliati il
+  /// backend blocca l'account per un po' (risponde 401/429 con un messaggio).
+  /// La password non viene mai salvata né scritta nei log: passa di qui e basta.
+  Future<String> loginStaff({
+    required String username,
+    required String password,
+  }) async {
+    final Map<String, dynamic> json = await _api.postJson(
+      '/api/auth/staff/login',
+      <String, Object?>{'username': username, 'password': password},
+    );
+    final Object? token = json['accessToken'];
+    if (token is! String || token.isEmpty) {
+      throw const ApiException('Risposta del server non valida');
+    }
+    return token;
+  }
+
   /// Chi sono (`GET /api/auth/me`, richiede il token). Con un token scaduto
   /// il backend risponde 401 e il client chiude la sessione.
   Future<CurrentUser> fetchCurrentUser() async {

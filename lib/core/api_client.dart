@@ -74,6 +74,13 @@ class ApiClient {
     Map<String, Object?> body,
   ) async => _asMap(await _send('PUT', path, body: body));
 
+  /// PATCH su [path] con [body] codificato in JSON; restituisce un oggetto JSON.
+  /// Modifica una parte di una risorsa (a differenza del PUT, che la sostituisce).
+  Future<Map<String, dynamic>> patchJson(
+    String path,
+    Map<String, Object?> body,
+  ) async => _asMap(await _send('PATCH', path, body: body));
+
   /// DELETE su [path]. Il backend risponde `204 No Content` (nessun corpo):
   /// qui basta che non sia un errore, per questo non restituisce nulla.
   Future<void> delete(String path) async {

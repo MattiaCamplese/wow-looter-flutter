@@ -37,7 +37,9 @@ void main() {
     final backend = FakeRaidsBackend(risposteNormali);
     await avviaConRaid(tester, backend);
 
-    final richiesta = backend.requests.single;
+    final richiesta = backend.requests.firstWhere(
+      (r) => r.url.path == '/api/events',
+    );
     expect(richiesta.headers['Authorization'], 'Bearer tok-valido');
     expect(
       richiesta.url.queryParameters['from'],
@@ -81,12 +83,12 @@ void main() {
   testWidgets('"Aggiorna" rilegge i raid', (WidgetTester tester) async {
     final backend = FakeRaidsBackend(risposteNormali);
     await avviaConRaid(tester, backend);
-    expect(backend.requests, hasLength(1));
+    expect(backend.count('GET', '/api/events'), 1);
 
     await tester.tap(find.byTooltip('Aggiorna'));
     await tester.pumpAndSettle();
 
-    expect(backend.requests, hasLength(2));
+    expect(backend.count('GET', '/api/events'), 2);
     expect(find.text('Molten Core'), findsOneWidget);
   });
 

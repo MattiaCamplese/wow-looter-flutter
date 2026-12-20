@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/routes.dart';
 import '../../../core/api_client.dart';
 import '../../../core/providers.dart';
 import '../application/bnet_status_provider.dart';
@@ -80,6 +82,11 @@ class LoginScreen extends ConsumerWidget {
                           'Il login Battle.net non è attivo sul server',
                           textAlign: TextAlign.center,
                         ),
+                ),
+                const SizedBox(height: 24),
+                TextButton(
+                  onPressed: () => context.go(AppRoutes.staffLogin),
+                  child: const Text('Accesso staff'),
                 ),
               ],
             ),

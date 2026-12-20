@@ -6,8 +6,10 @@ import '../features/auth/application/pending_bnet_callback.dart';
 import '../features/auth/application/session_controller.dart';
 import '../features/auth/presentation/bnet_callback_screen.dart';
 import '../features/auth/presentation/login_screen.dart';
+import '../features/auth/presentation/staff_login_screen.dart';
 import '../features/raids/presentation/loot_picker_screen.dart';
 import '../features/raids/presentation/raid_detail_screen.dart';
+import '../features/raids/presentation/raid_form_screen.dart';
 import '../features/raids/presentation/raids_screen.dart';
 import 'routes.dart';
 
@@ -29,11 +31,12 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
       final bool loggedIn = ref.read(sessionProvider) != null;
       final bool hasPending = ref.read(pendingBnetCallbackProvider) != null;
       final String location = state.matchedLocation;
-      final bool atLogin = location == AppRoutes.login;
+      final bool atLogin =
+          location == AppRoutes.login || location == AppRoutes.staffLogin;
       final bool atCallback = location == AppRoutes.bnetCallback;
 
       if (loggedIn) {
-        // Già dentro: login e pagina di ritorno non servono più.
+        // Già dentro: le pagine di accesso e di ritorno non servono più.
         return (atLogin || atCallback) ? AppRoutes.raids : null;
       }
       // Fuori: la pagina di ritorno è visitabile solo se c'è un ticket o un
@@ -48,6 +51,11 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
             const LoginScreen(),
       ),
       GoRoute(
+        path: AppRoutes.staffLogin,
+        builder: (BuildContext context, GoRouterState state) =>
+            const StaffLoginScreen(),
+      ),
+      GoRoute(
         path: AppRoutes.bnetCallback,
         builder: (BuildContext context, GoRouterState state) =>
             const BnetCallbackScreen(),
@@ -60,6 +68,12 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
         // quindi c'è il tasto "indietro" ed è un indirizzo vero (si può
         // ricaricare o condividere). `:id` ≈ `/raids/:id` in react-router.
         routes: <RouteBase>[
+          // `new` prima di `:id`: i percorsi si provano nell'ordine scritto.
+          GoRoute(
+            path: 'new',
+            builder: (BuildContext context, GoRouterState state) =>
+                const RaidFormScreen(),
+          ),
           GoRoute(
             path: ':id',
             builder: (BuildContext context, GoRouterState state) =>

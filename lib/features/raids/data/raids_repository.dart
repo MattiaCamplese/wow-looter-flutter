@@ -1,5 +1,6 @@
 import '../../../core/api_client.dart';
 import '../../../core/formatting.dart';
+import '../domain/new_raid.dart';
 import '../domain/raid.dart';
 
 /// Le chiamate del backend sui raid (per ora solo lettura).
@@ -70,6 +71,35 @@ class RaidsRepository {
   /// (`DELETE /api/events/:id/reservations/me`, risposta `204`).
   Future<void> clearReservation(String raidId) =>
       _api.delete('/api/events/$raidId/reservations/me');
+
+  /// **Scrive (staff).** Crea un raid community (`POST /api/events`) e
+  /// restituisce quello creato, con il suo `id`. Solo lo staff del sito.
+  Future<Raid> createRaid(NewRaid raid) async {
+    final Map<String, dynamic> json = await _api.postJson(
+      '/api/events',
+      raid.toJson(),
+    );
+    return _parse(() => Raid.fromJson(json));
+  }
+
+  /// **Scrive (staff).** Cambia lo stato di un'iscrizione
+  /// (`PATCH /api/events/:id/signups/:characterId`): accettare, rifiutare,
+  /// panchina o rimettere in attesa. Il backend avvisa il giocatore e aggiorna
+  /// la bacheca Discord. 409 se i posti del ruolo sono esauriti.
+  Future<void> updateSignup(
+    String raidId,
+    String characterId,
+    SignupStatus status,
+  ) async {
+    await _api.patchJson(
+      '/api/events/$raidId/signups/$characterId',
+      <String, Object?>{'status': status.name},
+    );
+  }
+
+  /// **Scrive (staff).** Elimina il raid con iscrizioni, prenotazioni e
+  /// bacheca Discord (`DELETE /api/events/:id`, risposta `204`). Irreversibile.
+  Future<void> deleteRaid(String raidId) => _api.delete('/api/events/$raidId');
 
   /// Esegue [build] e traduce un JSON di forma inattesa (campo mancante,
   /// tipo sbagliato) in un `ApiException`, che le schermate sanno mostrare.

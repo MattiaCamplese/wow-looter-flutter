@@ -390,3 +390,42 @@
 - *"Perché uno script e non un test per il file dei dati?"* → Nel test runner per Chrome gli asset non vengono serviti e il test si bloccava. Un programma Dart legge il file dal disco senza quel limite. Ho preferito uno strumento che esegue davvero a un test che non posso eseguire.
 
 **Limiti noti**: si può scegliere ogni oggetto una sola volta (anche quando il raid ammette i doppioni). I boss senza oggetti nei dati sono nascosti. Non si vede ancora il loot assegnato (`awards`).
+
+### Passo 8: funzioni staff (2026-12-20)
+
+**Cosa abbiamo fatto**
+- **Login staff** (`/staff/login`, dal link "Accesso staff" nella schermata di accesso): nome utente e password, `POST /api/auth/staff/login`, poi la stessa sessione e lo stesso token Bearer dei giocatori. La password è nascosta, non si salva, e dopo un errore il campo si svuota.
+- **Crea raid** (`/raids/new`, pulsante "Nuovo raid" visibile solo allo staff): scelta del raid, data e ora con i selettori di sistema, titolo, note, posti per ruolo, oggetti prenotabili. Il pulsante si abilita solo con valori che il backend accetterebbe. `POST /api/events`.
+- **Gestione del roster**: su ogni riga un menu "⋮" con Accetta, Rifiuta, Panchina, Rimetti in attesa (`PATCH /api/events/:id/signups/:characterId`). Se i posti sono finiti, il messaggio del backend ("Posti TANK esauriti (2)") compare in un avviso.
+- **Elimina raid**, con conferma. Rimuove anche iscrizioni, prenotazioni e bacheca Discord.
+- Chi può fare cosa (`canManageRaid`): un admin gestisce solo i raid community, il superadmin anche quelli di gilda, un giocatore nulla. Il backend le controlla comunque.
+- 147 test. Le presenze non ci sono: nel backend esistono solo nella console DKP dei raid di gilda.
+
+**Equivalenti React/TS**
+
+| Dart / Flutter | React / TS |
+|---|---|
+| `TextField(obscureText: true)` | `<input type="password">` |
+| `AutofillGroup` + `autofillHints` | `autoComplete="username"` / `"current-password"` |
+| `showDatePicker` / `showTimePicker` | `<input type="date">` / `<input type="time">` |
+| `FilteringTextInputFormatter.digitsOnly` | `onChange` che toglie i non numerici (o `inputMode="numeric"`) |
+| `PopupMenuButton<T>` | un menu a tendina / dropdown menu |
+| `showDialog<bool>` + `Navigator.pop(true)` | `window.confirm` o un `<AlertDialog>` che restituisce una promessa |
+| `FloatingActionButton.extended` | un pulsante fisso in basso a destra |
+| `ref.watch(currentUserProvider).value?.isStaff ?? false` | `const { data: me } = useQuery(...)`, poi `me?.isStaff` |
+
+**Concetti nuovi**
+- **Un valore calcolato in `build` può essere vecchio.** Il test ha trovato un bug mio: il pulsante "Crea" riceveva il raid calcolato all'ultimo ridisegno, ma scrivere nel titolo non ridisegnava. Il titolo non partiva. Ora il raid si legge dai campi **al momento del clic**. In React è lo stesso problema di una *stale closure*.
+- **Date: `add(Duration(days: 7))` contro `DateTime(y, m, d + 7)`.** Il primo somma 168 ore: con il cambio dell'ora legale la mezzanotte diventa le 23 del giorno prima. Il secondo ragiona in giorni di calendario.
+- **Permessi come funzione pura** (`canManageRaid`): una regola in un posto solo, testata a parte, usata da più schermate. L'interfaccia nasconde ciò che darebbe 403; la sicurezza vera resta sul backend.
+- **Percorsi e ordine**: `/raids/new` va dichiarato **prima** di `/raids/:id`, altrimenti "new" verrebbe letto come un id. go_router prova i percorsi nell'ordine scritto.
+- **`context` dopo un `await`**: si prendono `ScaffoldMessenger` e router prima, perché dopo la riga (o la pagina) può non esistere più. Succede qui davvero: accettando un iscritto, la riga cambia sezione.
+- **Un tipo che si "restringe" con una variabile locale** (`managed`): invece di `raid!`, calcolo un valore che è il raid o `null`, così il compilatore sa quando non è nullo.
+
+**Domande possibili**
+- *"Come gestisci i permessi?"* → Due livelli. Il backend è l'autorità: ogni scrittura verifica ruolo e tipo di raid e risponde 403. L'app li replica in `canManageRaid` solo per l'esperienza d'uso: non mostra pulsanti che darebbero un errore. Se i due divergono, vince il backend e l'utente vede il suo messaggio.
+- *"Dove finisce la password dello staff?"* → Nel campo, poi nella richiesta HTTPS al backend, che risponde con un token. Non la salvo, non la scrivo nei log, e dopo un errore svuoto il campo. Il browser può offrire all'utente di salvarla (`autofillHints`): lo decide lui.
+- *"Cosa hai imparato da un test che falliva?"* → Che il pulsante "Crea" usava un valore calcolato prima che l'utente scrivesse il titolo. È un bug che a occhio non vedi (con i numeri funzionava) e che un test su un caso reale ha trovato subito.
+- *"Perché non hai fatto le presenze?"* → Nel backend esistono solo nella console DKP dei raid di gilda (`/events/:id/attendance`, per GM e ufficiali, con le regole dei punti). Sui raid community non c'è una presenza da registrare. Piuttosto che inventare un'interfaccia senza un'API che la sostenga, l'ho lasciata fuori e l'ho detto.
+
+**Limiti noti**: niente "blocca/sblocca" il raid, niente modifica di un raid esistente, niente cambio di ruolo di un iscritto, niente gestione per GM e ufficiali di gilda (solo staff del sito).

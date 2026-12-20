@@ -2,12 +2,13 @@
 ///
 /// Il backend ha due tipi di utente: un **giocatore** (un personaggio, entra
 /// con Battle.net) e un account **staff** (nome utente e password, gestisce i
-/// raid). Solo i giocatori si iscrivono ai raid.
+/// raid). Solo i giocatori si iscrivono ai raid; solo lo staff li crea.
 class CurrentUser {
   const CurrentUser({
     required this.id,
     required this.name,
     required this.isPlayer,
+    this.staffRole,
   });
 
   factory CurrentUser.fromJson(Map<String, dynamic> json) {
@@ -17,6 +18,7 @@ class CurrentUser {
       // Il giocatore ha `name`, lo staff ha `username`.
       name: (isPlayer ? json['name'] : json['username']) as String,
       isPlayer: isPlayer,
+      staffRole: isPlayer ? null : json['role'] as String?,
     );
   }
 
@@ -25,4 +27,10 @@ class CurrentUser {
   final String id;
   final String name;
   final bool isPlayer;
+
+  /// `admin` o `superadmin` per lo staff, `null` per un giocatore.
+  final String? staffRole;
+
+  bool get isStaff => !isPlayer;
+  bool get isSuperadmin => staffRole == 'superadmin';
 }

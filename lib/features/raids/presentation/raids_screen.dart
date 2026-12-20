@@ -6,6 +6,7 @@ import '../../../app/routes.dart';
 import '../../../core/formatting.dart';
 import '../../../core/widgets/error_message.dart';
 import '../../../core/wow_classes.dart';
+import '../../auth/application/current_user_provider.dart';
 import '../../auth/application/session_controller.dart';
 import '../application/raids_providers.dart';
 import '../domain/raid.dart';
@@ -18,8 +19,18 @@ class RaidsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AsyncValue<List<Raid>> raids = ref.watch(upcomingRaidsProvider);
+    // Solo lo staff crea i raid. Mentre non so chi sono (o se `/auth/me`
+    // fallisce) il pulsante non c'è: meglio nasconderlo che mostrarlo a tutti.
+    final bool isStaff = ref.watch(currentUserProvider).value?.isStaff ?? false;
 
     return Scaffold(
+      floatingActionButton: isStaff
+          ? FloatingActionButton.extended(
+              onPressed: () => context.go(AppRoutes.raidNew),
+              icon: const Icon(Icons.add),
+              label: const Text('Nuovo raid'),
+            )
+          : null,
       appBar: AppBar(
         title: const Text('Raid'),
         actions: <Widget>[

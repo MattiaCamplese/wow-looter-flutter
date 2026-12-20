@@ -1,13 +1,20 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/routes.dart';
+import '../../../core/api_client.dart';
 import '../../../core/formatting.dart';
 import '../../../core/widgets/error_message.dart';
 import '../../../core/wow_classes.dart';
+import '../../auth/application/current_user_provider.dart';
+import '../../auth/domain/current_user.dart';
 import '../application/raids_providers.dart';
+import '../domain/permissions.dart';
 import '../domain/raid.dart';
 import 'labels.dart';
 import 'loot_panel.dart';
+import 'roster_menu.dart';
 import 'signup_panel.dart';
 
 /// Dettaglio di un raid: dati e roster per ruolo.
@@ -16,15 +23,83 @@ class RaidDetailScreen extends ConsumerWidget {
 
   final String raidId;
 
+  /// Chiede conferma e poi elimina il raid. Si prendono messaggio e router
+  /// prima di ogni `await`: dopo, questa pagina può non esistere più.
+  Future<void> _confirmDelete(
+    BuildContext context,
+    WidgetRef ref,
+    Raid raid,
+  ) async {
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    final GoRouter router = GoRouter.of(context);
+
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialog) => AlertDialog(
+        title: const Text('Eliminare il raid?'),
+        content: Text(
+          '${raid.name} del ${formatDate(raid.date)} sparirà insieme a '
+          'iscrizioni e prenotazioni, e la sua bacheca Discord verrà '
+          'rimossa. Non si può annullare.',
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dialog).pop(false),
+            child: const Text('Annulla'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialog).pop(true),
+            child: const Text('Elimina'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    try {
+      await ref.read(raidsRepositoryProvider).deleteRaid(raid.id);
+      ref.invalidate(upcomingRaidsProvider);
+      router.go(AppRoutes.raids);
+      messenger.showSnackBar(const SnackBar(content: Text('Raid eliminato')));
+    } on ApiException catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text(error.message)));
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AsyncValue<RaidDetail> detail = ref.watch(raidDetailProvider(raidId));
+    final CurrentUser? user = ref.watch(currentUserProvider).value;
+    final Raid? raid = detail.value?.raid;
+    // Solo chi può gestire il raid vede le azioni dello staff. `managed` è il
+    // raid stesso se posso gestirlo, altrimenti `null`: così, dove serve, Dart
+    // sa che non è nullo senza un `!`.
+    final Raid? managed =
+        (user != null && raid != null && canManageRaid(user, raid))
+        ? raid
+        : null;
 
     return Scaffold(
       // Con il raid già caricato il titolo è il suo nome (`.value` è `null`
       // mentre carica o se c'è un errore). La freccia "indietro" la mette
       // l'AppBar da sola perché questa pagina sta sopra l'elenco.
-      appBar: AppBar(title: Text(detail.value?.raid.name ?? 'Raid')),
+      appBar: AppBar(
+        title: Text(raid?.name ?? 'Raid'),
+        actions: <Widget>[
+          if (managed != null)
+            PopupMenuButton<String>(
+              tooltip: 'Azioni staff',
+              onSelected: (_) => _confirmDelete(context, ref, managed),
+              itemBuilder: (BuildContext context) =>
+                  const <PopupMenuEntry<String>>[
+                    PopupMenuItem<String>(
+                      value: 'delete',
+                      child: Text('Elimina raid'),
+                    ),
+                  ],
+            ),
+        ],
+      ),
       body: detail.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (Object error, StackTrace stackTrace) => ErrorMessage(
@@ -35,7 +110,7 @@ class RaidDetailScreen extends ConsumerWidget {
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 720),
-            child: _DetailBody(detail: data),
+            child: _DetailBody(detail: data, canManage: managed != null),
           ),
         ),
       ),
@@ -44,9 +119,12 @@ class RaidDetailScreen extends ConsumerWidget {
 }
 
 class _DetailBody extends StatelessWidget {
-  const _DetailBody({required this.detail});
+  const _DetailBody({required this.detail, required this.canManage});
 
   final RaidDetail detail;
+
+  /// Mostra il menu dello staff sulle righe del roster.
+  final bool canManage;
 
   @override
   Widget build(BuildContext context) {
@@ -98,8 +176,15 @@ class _DetailBody extends StatelessWidget {
             role: role,
             entries: detail.acceptedFor(role),
             slots: raid.slotsFor(role),
+            raidId: raid.id,
+            canManage: canManage,
           ),
-        if (detail.others.isNotEmpty) _OthersSection(entries: detail.others),
+        if (detail.others.isNotEmpty)
+          _OthersSection(
+            entries: detail.others,
+            raidId: raid.id,
+            canManage: canManage,
+          ),
         ReservationsSection(reservations: detail.reservations),
       ],
     );
@@ -112,11 +197,15 @@ class _RoleSection extends StatelessWidget {
     required this.role,
     required this.entries,
     required this.slots,
+    required this.raidId,
+    required this.canManage,
   });
 
   final Role role;
   final List<RosterEntry> entries;
   final int slots;
+  final String raidId;
+  final bool canManage;
 
   @override
   Widget build(BuildContext context) {
@@ -142,6 +231,9 @@ class _RoleSection extends StatelessWidget {
               contentPadding: EdgeInsets.zero,
               title: Text(entry.name),
               subtitle: Text(entry.classAndSpec),
+              trailing: canManage
+                  ? RosterMenu(raidId: raidId, entry: entry)
+                  : null,
             ),
         const Divider(),
       ],
@@ -151,9 +243,15 @@ class _RoleSection extends StatelessWidget {
 
 /// Iscritti non ancora accettati: in attesa, forse, panchina, assenti.
 class _OthersSection extends StatelessWidget {
-  const _OthersSection({required this.entries});
+  const _OthersSection({
+    required this.entries,
+    required this.raidId,
+    required this.canManage,
+  });
 
   final List<RosterEntry> entries;
+  final String raidId;
+  final bool canManage;
 
   @override
   Widget build(BuildContext context) {
@@ -173,7 +271,13 @@ class _OthersSection extends StatelessWidget {
             contentPadding: EdgeInsets.zero,
             title: Text(entry.name),
             subtitle: Text('${entry.classAndSpec} · ${roleLabel(entry.role)}'),
-            trailing: Text(signupStatusLabel(entry.status)),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Text(signupStatusLabel(entry.status)),
+                if (canManage) RosterMenu(raidId: raidId, entry: entry),
+              ],
+            ),
           ),
       ],
     );

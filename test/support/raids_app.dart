@@ -51,6 +51,7 @@ Future<ProviderContainer> avviaConRaid(
   WidgetTester tester,
   FakeRaidsBackend backend, {
   List<Override> overrides = const <Override>[],
+  bool loggedIn = true,
 }) async {
   // Schermo alto: il dettaglio ha molte righe e non voglio scorrere.
   tester.view.physicalSize = const Size(800, 2400);
@@ -58,7 +59,8 @@ Future<ProviderContainer> avviaConRaid(
   addTearDown(tester.view.reset);
 
   final container = await makeContainer(
-    prefs: <String, Object>{'access_token': 'tok-valido'},
+    // Con `loggedIn: false` l'app parte senza sessione (schermata di login).
+    prefs: <String, Object>{if (loggedIn) 'access_token': 'tok-valido'},
     emptyRaids: false,
     overrides: [
       httpClientProvider.overrideWithValue(MockClient(backend.handle)),

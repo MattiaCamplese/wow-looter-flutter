@@ -2,7 +2,7 @@ import '../../../core/wow_classes.dart';
 
 /// Nomi dei raid di Classic per id, come nel sito (dati del backend:
 /// `src/data/raid-meta.json`). Un id sconosciuto si mostra così com'è.
-const Map<String, String> _raidNames = <String, String>{
+const Map<String, String> raidNames = <String, String>{
   'mc': 'Molten Core',
   'ony': "Onyxia's Lair",
   'bwl': 'Blackwing Lair',
@@ -12,7 +12,7 @@ const Map<String, String> _raidNames = <String, String>{
   'naxx': 'Naxxramas',
 };
 
-String raidName(String raidId) => _raidNames[raidId] ?? raidId.toUpperCase();
+String raidName(String raidId) => raidNames[raidId] ?? raidId.toUpperCase();
 
 /// Stato di un'iscrizione. `unknown` per un valore che il client non conosce:
 /// un backend più nuovo non deve far crashare l'app.

@@ -11,6 +11,10 @@ const String playerMeJson =
 const String staffMeJson =
     '{"kind":"staff","id":"staff-1","username":"admin","role":"superadmin"}';
 
+/// Uno staff `admin` (non superadmin): gestisce solo i raid community.
+const String adminMeJson =
+    '{"kind":"staff","id":"staff-2","username":"mod","role":"admin"}';
+
 const String raidMcId = '11111111-1111-1111-1111-111111111111';
 const String raidOnyId = '22222222-2222-2222-2222-222222222222';
 
