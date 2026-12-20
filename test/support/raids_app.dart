@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -7,7 +8,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:wow_looter/app/app.dart';
 import 'package:wow_looter/core/providers.dart';
 import 'package:wow_looter/features/auth/application/bnet_status_provider.dart';
+import 'package:wow_looter/features/raids/application/raids_providers.dart';
 
+import 'loot_fixtures.dart';
 import 'raid_fixtures.dart';
 import 'test_container.dart';
 
@@ -46,8 +49,9 @@ Future<http.Response> risposteNormali(http.Request request) async {
 /// catena: token salvato → `apiClientProvider` → `MockClient`.
 Future<ProviderContainer> avviaConRaid(
   WidgetTester tester,
-  FakeRaidsBackend backend,
-) async {
+  FakeRaidsBackend backend, {
+  List<Override> overrides = const <Override>[],
+}) async {
   // Schermo alto: il dettaglio ha molte righe e non voglio scorrere.
   tester.view.physicalSize = const Size(800, 2400);
   tester.view.devicePixelRatio = 1.0;
@@ -60,6 +64,9 @@ Future<ProviderContainer> avviaConRaid(
       httpClientProvider.overrideWithValue(MockClient(backend.handle)),
       apiBaseUrlProvider.overrideWithValue('https://backend.test'),
       bnetStatusProvider.overrideWith((ref) async => true),
+      // Catalogo degli oggetti finto e piccolo (non il file vero).
+      lootCatalogProvider.overrideWith((ref) async => testLootCatalog()),
+      ...overrides,
     ],
   );
 

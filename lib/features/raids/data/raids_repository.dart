@@ -55,6 +55,22 @@ class RaidsRepository {
   Future<void> withdraw(String raidId) =>
       _api.delete('/api/events/$raidId/signup');
 
+  /// **Scrive.** Salva la prenotazione di loot dell'utente (soft reserve),
+  /// sostituendo la precedente (`PUT /api/events/:id/reservations/me`).
+  /// Il backend la accetta solo se la tua iscrizione è *accettata*, se il raid
+  /// è aperto, se gli oggetti sono di quel raid e se sono da 1 a
+  /// `maxReservations`. Aggiorna anche la bacheca Discord, se c'è.
+  Future<void> saveReservation(String raidId, List<int> itemIds) async {
+    await _api.putJson('/api/events/$raidId/reservations/me', <String, Object?>{
+      'itemIds': itemIds,
+    });
+  }
+
+  /// **Scrive.** Toglie la prenotazione di loot dell'utente
+  /// (`DELETE /api/events/:id/reservations/me`, risposta `204`).
+  Future<void> clearReservation(String raidId) =>
+      _api.delete('/api/events/$raidId/reservations/me');
+
   /// Esegue [build] e traduce un JSON di forma inattesa (campo mancante,
   /// tipo sbagliato) in un `ApiException`, che le schermate sanno mostrare.
   T _parse<T>(T Function() build) {

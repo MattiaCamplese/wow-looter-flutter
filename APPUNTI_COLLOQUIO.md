@@ -350,3 +350,43 @@
 - *"Come testi una scrittura senza toccare la produzione?"* → Sostituisco solo la rete con un `MockClient` che ricorda lo stato. I test controllano il corpo esatto inviato (`{"choice":"healer"}`), la rilettura, gli errori (409) e i casi limite (raid chiuso, staff, profilo non leggibile). La prova vera la faccio a mano, su un raid di prova.
 
 **Limiti noti**: "Assente" e "rifiutato dallo staff" hanno lo stesso stato (`declined`) nei dati del backend, quindi il pannello non li distingue e lo dice ("Risulti assente o rifiutato dallo staff"). Le prenotazioni di loot non ci sono ancora.
+
+### Passo 7: prenotare il loot (soft reserve) (2026-12-20)
+
+**Cosa abbiamo fatto**
+- Nel dettaglio di un raid, il pannello **"Il tuo loot"** mostra gli oggetti prenotati e, se si può, il pulsante per sceglierli o modificarli. Una nuova sezione **"Prenotazioni loot"** mostra chi ha prenotato cosa (visibile a tutti: serve a vedere gli oggetti contesi).
+- Schermata `/raids/:id/loot`: gli oggetti raggruppati per boss (si aprono al tocco), ricerca per nome, casella per ogni oggetto, contatore `1/2`, "Salva" e "Rimuovi la prenotazione". Con il limite raggiunto le altre caselle si bloccano.
+- `PUT /api/events/:id/reservations/me` con `{itemIds}` salva (sostituisce la precedente), `DELETE` la toglie.
+- Il backend dà solo gli **id** numerici degli oggetti, non i nomi. Per mostrarli l'app include un file con i dati: `assets/data/loot.json` (55 KB, 7 raid, 697 oggetti), generato da uno script a partire dal frontend React e confrontato con gli oggetti che il backend accetta.
+- 113 test, più uno script di controllo del file vero.
+
+**Regole del backend da saper spiegare**: si prenota **solo con l'iscrizione accettata**; da 1 a `maxReservations` oggetti; solo oggetti di quel raid; non con il raid chiuso; non nei raid a DKP. L'interfaccia mostra la ragione giusta in ogni caso (il backend le controlla comunque tutte).
+
+**Equivalenti React/TS**
+
+| Dart / Flutter | React / TS |
+|---|---|
+| `assets:` nel `pubspec.yaml` + `rootBundle.loadString` | `import data from './loot.json'` (o un `fetch` di un file statico) |
+| `ExpansionTile` | un accordion / `<details>` |
+| `CheckboxListTile(onChanged: null)` | `<input type="checkbox" disabled>` |
+| `Set<int>` (con ordine di inserimento) | `Set<number>` di JS |
+| `LootCatalog.fromJson` (parsing a mano) | un parser o uno schema Zod |
+| `?boss` dentro un elenco: `[a, ?b, c]` | `[a, b, c].filter(x => x != null)` |
+| `late final` inizializzato in `initState` | `useState(() => init())` |
+
+**Concetti nuovi**
+- **Asset**: file inclusi nell'app e dichiarati in `pubspec.yaml`. Si leggono con `rootBundle`, in modo asincrono. Nel browser sono richieste HTTP a `assets/assets/...`.
+- **Un `Set` per la selezione**: niente doppioni, controllo di appartenenza veloce, e conserva l'ordine in cui scegli. `Set.containsAll` serve a capire se ho cambiato qualcosa rispetto a prima.
+- **Elemento nullable in una lista** (`?boss`, Dart 3.8+): l'elemento si aggiunge solo se non è `null`.
+- **Un record come tupla con nomi**: `({LootItem item, String boss})` per i risultati della ricerca, senza scrivere una classe.
+- **`Navigator`/router e `pop`**: dopo aver salvato, `router.pop()` torna al dettaglio. Il router e il messaggio (`SnackBar`) si prendono *prima* dell'`await`, perché dopo il widget potrebbe non esserci più.
+- **Dati derivati da un altro progetto**: lo script `tool/generate_loot_data.mjs` produce il file e lo confronta con la lista del backend. Se non coincidono esce con errore: una prenotazione verrebbe rifiutata.
+- **Un controllo che trova un caso vero**: lo script `dart run tool/check_loot_data.dart` ha mostrato che "The Four Horsemen" (Naxxramas) non ha oggetti nei dati. L'app ora nasconde i boss senza oggetti, invece di aprire una lista vuota. C'è un test.
+
+**Domande possibili**
+- *"Perché includi i dati degli oggetti nell'app invece di chiederli al backend?"* → Il backend ha solo gli id: aggiungere un endpoint significava toccare un servizio in produzione. I dati di Classic cambiano di rado e pesano 55 KB. Il prezzo è che vanno rigenerati se il backend aggiunge oggetti; per questo c'è lo script con il confronto, e l'app mostra `#id` per un oggetto che non conosce invece di rompersi.
+- *"Come eviti che l'utente scelga troppi oggetti?"* → L'interfaccia blocca le caselle al limite (`maxReservations` letto dal raid), ma il controllo vero resta sul backend, che risponde 400 con un messaggio. Quel messaggio compare nella schermata: sono due difese, una per l'utente e una per la sicurezza.
+- *"Cosa fai con un `await` e la navigazione?"* → Dopo un `await` il widget può essere stato smontato. Prendo prima `ScaffoldMessenger` e il router, poi chiamo il backend, poi uso quei riferimenti; per aggiornare lo stato controllo `mounted`.
+- *"Perché uno script e non un test per il file dei dati?"* → Nel test runner per Chrome gli asset non vengono serviti e il test si bloccava. Un programma Dart legge il file dal disco senza quel limite. Ho preferito uno strumento che esegue davvero a un test che non posso eseguire.
+
+**Limiti noti**: si può scegliere ogni oggetto una sola volta (anche quando il raid ammette i doppioni). I boss senza oggetti nei dati sono nascosti. Non si vede ancora il loot assegnato (`awards`).

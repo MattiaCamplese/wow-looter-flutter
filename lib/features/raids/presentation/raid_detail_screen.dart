@@ -7,6 +7,7 @@ import '../../../core/wow_classes.dart';
 import '../application/raids_providers.dart';
 import '../domain/raid.dart';
 import 'labels.dart';
+import 'loot_panel.dart';
 import 'signup_panel.dart';
 
 /// Dettaglio di un raid: dati e roster per ruolo.
@@ -91,6 +92,7 @@ class _DetailBody extends StatelessWidget {
         const SizedBox(height: 16),
         SignupPanel(detail: detail),
         const SizedBox(height: 16),
+        LootPanel(detail: detail),
         for (final Role role in Role.values)
           _RoleSection(
             role: role,
@@ -98,6 +100,7 @@ class _DetailBody extends StatelessWidget {
             slots: raid.slotsFor(role),
           ),
         if (detail.others.isNotEmpty) _OthersSection(entries: detail.others),
+        ReservationsSection(reservations: detail.reservations),
       ],
     );
   }

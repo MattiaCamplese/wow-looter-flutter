@@ -11,4 +11,7 @@ abstract final class AppRoutes {
 
   /// Indirizzo del dettaglio di un raid, es. `/raids/3f2a…`.
   static String raidDetail(String id) => '$raids/$id';
+
+  /// Scelta del loot di un raid, es. `/raids/3f2a…/loot`.
+  static String raidLoot(String id) => '$raids/$id/loot';
 }

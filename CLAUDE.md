@@ -43,5 +43,7 @@
 - `flutter doctor -v`: controlla l'SDK e le toolchain.
 - `flutter analyze`: lint + controllo dei tipi (≈ ESLint + `tsc --noEmit`).
 - `flutter test --platform chrome`: unit e widget test, eseguiti in Chrome headless (~20 s). Il semplice `flutter test` è bloccato da Smart App Control, vedi sopra.
+- `dart run tool/check_loot_data.dart`: controlla `assets/data/loot.json` (conteggi per raid uguali a quelli del backend, ogni oggetto ha i dati). Gira come programma Dart puro perché nel test runner per Chrome gli asset non vengono serviti e un test che li legge si blocca.
+- `node tool/generate_loot_data.mjs <frontend raids.json> <backend raid-items.json>`: rigenera `assets/data/loot.json` dai dati del progetto wow-looter e li confronta con quelli accettati dal backend.
 - `flutter run -d web-server --web-port 5000`: serve l'app su http://localhost:5000 senza aprire Chrome.
 - `flutter run -d chrome --web-port 5000 --dart-define=API_URL=https://wow-looter-backend.vercel.app`: avvia l'app in Chrome (comando previsto, da confermare quando c'è il progetto).

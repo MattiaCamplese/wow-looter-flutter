@@ -6,6 +6,7 @@ import '../features/auth/application/pending_bnet_callback.dart';
 import '../features/auth/application/session_controller.dart';
 import '../features/auth/presentation/bnet_callback_screen.dart';
 import '../features/auth/presentation/login_screen.dart';
+import '../features/raids/presentation/loot_picker_screen.dart';
 import '../features/raids/presentation/raid_detail_screen.dart';
 import '../features/raids/presentation/raids_screen.dart';
 import 'routes.dart';
@@ -63,6 +64,14 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
             path: ':id',
             builder: (BuildContext context, GoRouterState state) =>
                 RaidDetailScreen(raidId: state.pathParameters['id']!),
+            // `/raids/:id/loot`: la scelta degli oggetti, sopra il dettaglio.
+            routes: <RouteBase>[
+              GoRoute(
+                path: 'loot',
+                builder: (BuildContext context, GoRouterState state) =>
+                    LootPickerScreen(raidId: state.pathParameters['id']!),
+              ),
+            ],
           ),
         ],
       ),

@@ -32,6 +32,24 @@ enum SignupStatus {
   }
 }
 
+/// Come si assegna il loot in un raid. Un raid community usa sempre il soft
+/// reserve; un raid di gilda può usare i DKP (punti), e allora non si prenota.
+enum LootMode {
+  softres,
+  dkp,
+  both;
+
+  static LootMode parse(String? value) {
+    for (final LootMode mode in values) {
+      if (mode.name == value) return mode;
+    }
+    return LootMode.softres;
+  }
+
+  /// Si può prenotare (soft reserve)? `false` solo per i raid a DKP.
+  bool get allowsSoftReserve => this != LootMode.dkp;
+}
+
 /// Cosa può scegliere un giocatore iscrivendosi. `apiValue` è la stringa che
 /// il backend si aspetta in `choice`.
 ///
@@ -116,6 +134,9 @@ class Raid {
     required this.tankSlots,
     required this.healerSlots,
     required this.dpsSlots,
+    this.maxReservations = 2,
+    this.allowDuplicates = true,
+    this.lootMode = LootMode.softres,
     this.title,
     this.notes,
     this.guildName,
@@ -145,6 +166,9 @@ class Raid {
       tankSlots: (json['tankSlots'] as num?)?.toInt() ?? 0,
       healerSlots: (json['healerSlots'] as num?)?.toInt() ?? 0,
       dpsSlots: (json['dpsSlots'] as num?)?.toInt() ?? 0,
+      maxReservations: (json['maxReservations'] as num?)?.toInt() ?? 2,
+      allowDuplicates: json['allowDuplicates'] != false,
+      lootMode: LootMode.parse(json['lootMode'] as String?),
       guildName: json['guildName'] as String?,
       createdByName: json['createdByName'] as String?,
       logsUrl: _nonEmpty(json['logsUrl']),
@@ -169,6 +193,13 @@ class Raid {
   final int tankSlots;
   final int healerSlots;
   final int dpsSlots;
+
+  /// Quanti oggetti si possono prenotare (soft reserve) in questo raid.
+  final int maxReservations;
+
+  /// Si può prenotare lo stesso oggetto più volte?
+  final bool allowDuplicates;
+  final LootMode lootMode;
 
   /// Nome della gilda, `null` per un raid *community* (aperto a tutti).
   final String? guildName;
@@ -241,23 +272,71 @@ class RosterEntry {
   }
 }
 
-/// Il dettaglio di un raid: i dati e il roster.
+/// Gli oggetti prenotati (soft reserve) da un personaggio per un raid.
+class Reservation {
+  const Reservation({
+    required this.characterId,
+    required this.name,
+    required this.classId,
+    required this.itemIds,
+  });
+
+  factory Reservation.fromJson(Map<String, dynamic> json) {
+    return Reservation(
+      characterId: json['characterId'] as String,
+      name: json['name'] as String,
+      classId: json['classId'] as String? ?? '',
+      itemIds: <int>[
+        for (final dynamic id in json['itemIds'] as List<dynamic>)
+          (id as num).toInt(),
+      ],
+    );
+  }
+
+  final String characterId;
+  final String name;
+  final String classId;
+
+  /// Gli id degli oggetti: i nomi li dà il `LootCatalog`.
+  final List<int> itemIds;
+}
+
+/// Il dettaglio di un raid: i dati, il roster e le prenotazioni di loot.
 class RaidDetail {
-  const RaidDetail({required this.raid, required this.signups});
+  const RaidDetail({
+    required this.raid,
+    required this.signups,
+    this.reservations = const <Reservation>[],
+  });
 
   factory RaidDetail.fromJson(Map<String, dynamic> json) {
     final List<dynamic> raw = json['signups'] as List<dynamic>? ?? <dynamic>[];
+    final List<dynamic> reserved =
+        json['reservations'] as List<dynamic>? ?? <dynamic>[];
     return RaidDetail(
       raid: Raid.fromJson(json),
       signups: <RosterEntry>[
         for (final dynamic entry in raw)
           RosterEntry.fromJson(entry as Map<String, dynamic>),
       ],
+      reservations: <Reservation>[
+        for (final dynamic entry in reserved)
+          Reservation.fromJson(entry as Map<String, dynamic>),
+      ],
     );
   }
 
   final Raid raid;
   final List<RosterEntry> signups;
+  final List<Reservation> reservations;
+
+  /// La prenotazione di un personaggio, `null` se non ne ha.
+  Reservation? reservationOf(String characterId) {
+    for (final Reservation r in reservations) {
+      if (r.characterId == characterId) return r;
+    }
+    return null;
+  }
 
   /// Gli accettati di un ruolo, nell'ordine di iscrizione.
   List<RosterEntry> acceptedFor(Role role) => <RosterEntry>[

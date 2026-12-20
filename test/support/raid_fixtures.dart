@@ -49,6 +49,7 @@ const String raidDetailJson =
   "id": "$raidMcId", "raidId": "mc", "date": "2026-12-26", "startTime": "21:00",
   "title": "MC clear", "notes": "Portare le pozioni", "locked": false,
   "tankSlots": 2, "healerSlots": 7, "dpsSlots": 31, "logsUrl": null,
+  "maxReservations": 2, "allowDuplicates": true, "lootMode": "softres",
   "guildId": null, "guildName": null, "guildSlug": null, "createdByName": "admin",
   "closed": false,
   "reservations": [], "awards": [],
