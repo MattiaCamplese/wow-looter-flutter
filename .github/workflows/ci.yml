@@ -1,0 +1,53 @@
+# Integrazione continua: a ogni push su main e a ogni pull request controlla
+# formattazione, analisi statica, test e che l'app si compili per il web.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Un nuovo push sullo stesso ramo annulla l'esecuzione ancora in corso.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Il workflow non scrive nulla sul repo: gli basta leggere.
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          # La stessa versione usata in sviluppo, così "funziona sul mio PC" e
+          # "funziona in CI" vogliono dire la stessa cosa.
+          flutter-version: '3.50.3'
+          channel: stable
+          cache: true
+
+      - name: Dipendenze
+        run: flutter pub get
+
+      - name: Formattazione
+        run: dart format --output=none --set-exit-if-changed lib test tool
+
+      - name: Analisi statica
+        run: flutter analyze
+
+      - name: Dati degli oggetti
+        run: dart run tool/check_loot_data.dart
+
+      # I test girano in Chrome (non nella VM di Flutter): è come li lancio in
+      # locale, dove la VM è bloccata da Smart App Control di Windows.
+      - name: Test
+        run: flutter test --platform chrome
+
+      - name: Compilazione per il web
+        # L'indirizzo è solo un segnaposto: qui si controlla che compili.
+        run: flutter build web --dart-define=API_URL=https://example.invalid
