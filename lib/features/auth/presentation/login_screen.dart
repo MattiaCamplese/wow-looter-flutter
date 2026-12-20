@@ -1,15 +1,15 @@
-import 'package:go_router/go_router.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/router.dart';
+import '../application/session_controller.dart';
 
-/// Schermata di accesso. Per ora il pulsante porta direttamente ai raid:
+/// Schermata di accesso. Per ora il pulsante apre una sessione finta:
 /// il vero login Battle.net arriva in un passo successivo.
-class LoginScreen extends StatelessWidget {
+class LoginScreen extends ConsumerWidget {
   const LoginScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final TextTheme text = Theme.of(context).textTheme;
 
     return Scaffold(
@@ -36,7 +36,10 @@ class LoginScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 32),
                 FilledButton(
-                  onPressed: () => context.go(AppRoutes.raids),
+                  // `ref.read` = "fai un'azione ora", senza ascoltare i cambi.
+                  // La navigazione la decide il router in base alla sessione.
+                  onPressed: () =>
+                      ref.read(sessionProvider.notifier).signIn('token-finto'),
                   child: const Text('Accedi con Battle.net'),
                 ),
               ],

@@ -121,3 +121,36 @@
 - *"Perché feature-first e non cartelle per tipo?"* → Le modifiche toccano quasi sempre una funzione intera (schermata, dati, stato): se sta tutta in una cartella, si trova e si cancella insieme. Con `screens/`, `models/`, `services/` ogni modifica salta tra tre cartelle e le dipendenze tra funzioni diventano invisibili.
 - *"Perché `go_router` e non `Navigator`?"* → Il web ha URL: l'utente può ricaricare o incollare un link, e il ritorno da Battle.net arriva a un URL. `go_router` lega schermate e URL in modo dichiarativo. Con `Navigator` si gestisce una pila di pagine a mano.
 - *"Perché il router è creato da una funzione?"* → Una variabile globale conserverebbe la posizione tra un test e l'altro. Con la funzione ogni test parte da `/login`.
+
+### Passo 4a: Riverpod, sessione e guardia di navigazione (2026-12-20)
+
+**Cosa abbiamo fatto**
+- Aggiunto `flutter_riverpod`. Nuova cartella `features/auth/` con tre strati: `domain/` (il modello `Session`), `application/` (il `SessionController`), `presentation/` (le schermate).
+- La sessione (`Session?`, `null` = non loggato) vive in un `Notifier` con `signIn` e `signOut`. Per ora il token è finto e resta in memoria.
+- Il router è un provider e ha un `redirect`: senza sessione `/raids` rimanda a `/login`, con la sessione `/login` rimanda a `/raids`. Le schermate non navigano più: cambiano la sessione e il router decide.
+- Test: un unit test del controller e un widget test della guardia (`/raids` senza login).
+
+**Equivalenti React/TS**
+
+| Riverpod / Flutter | React / TS |
+|---|---|
+| `ProviderScope` in `main()` | `<Provider>` (Redux/context) in cima all'albero |
+| `Notifier<Session?>` + `NotifierProvider` | store zustand, o `createContext` + `useReducer` |
+| `ref.watch(provider)` in `build()` | `useStore(selector)` / `useContext`: ricostruisce al cambio |
+| `ref.read(provider.notifier).signIn(...)` | `store.getState().signIn(...)` in un handler: azione senza ascolto |
+| `ConsumerWidget` | componente che usa hook di stato |
+| `redirect` di go_router | route protetta (`<Navigate to="/login" />`) |
+| `ProviderContainer` nei test | creare lo store a mano in un test, senza React |
+
+**Concetti nuovi**
+- **`watch` o `read`?** `watch` dentro `build()`, perché il widget deve ridisegnarsi quando il valore cambia. `read` dentro un callback (un click), perché è un'azione una tantum. Usare `read` in `build()` è l'errore tipico: l'interfaccia non si aggiorna.
+- **Stato immutabile**: `state = Session(...)` assegna un valore nuovo. Il `Notifier` confronta il vecchio con il nuovo e avvisa gli ascoltatori. Non si modifica un oggetto sul posto, come con lo stato di React.
+- `(_, _) => ...`: due parametri ignorati (wildcard, Dart 3.7+). In TS sarebbe `(_a, _b) =>`.
+- `ValueNotifier` + `refreshListenable`: ponte tra due librerie. go_router non conosce Riverpod, ma sa ascoltare un `Listenable`.
+
+**Domande possibili**
+- *"Perché Riverpod e non `setState` o Provider?"* → `setState` è locale a un widget: per condividere la sessione tra più schermate servirebbe passarla di mano in mano. Riverpod la rende accessibile ovunque, si può testare senza widget (`ProviderContainer`) e, rispetto al vecchio Provider, non dipende dall'albero dei widget e segnala gli errori a compile-time.
+- *"Dove vive la logica di redirect e perché lì?"* → Nel router, in un solo posto. Se ogni schermata controllasse "sono loggato?", il controllo si dimenticherebbe prima o poi. Con la guardia centralizzata una schermata protetta non può essere aperta per errore, nemmeno da un link diretto.
+- *"Come testi uno stato senza interfaccia?"* → Con un `ProviderContainer`: leggo il provider, chiamo i metodi del `Notifier` e controllo i valori. È un unit test puro, veloce.
+
+**Limite noto**: la sessione è solo in memoria, quindi ricaricare la pagina riporta al login. Il salvataggio del token nel browser arriva con il flusso Battle.net.
