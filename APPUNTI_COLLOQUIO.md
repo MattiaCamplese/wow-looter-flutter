@@ -474,3 +474,40 @@
 - *"Come controlli che l'interfaccia sia giusta?"* → Test di widget per il comportamento (il pulsante del tema cambia il tema e lo salva, i colori degli stati sono quelli attesi) e un controllo visivo con immagini delle schermate; per l'ultima parola serve comunque il browser.
 
 **Limiti noti**: le spade incrociate del marchio sono uno scudo (Material non ha l'icona). I font si scaricano da Google a runtime. Non ho replicato l'animazione di sollevamento della card al passaggio del mouse. L'aspetto reale (foto di sfondo, font, sfocatura) l'ho verificato solo in parte: il giudizio finale è il tuo, nel browser.
+
+### Passo 10: schermi stretti (2026-12-20)
+
+**Cosa abbiamo fatto**
+- Un test (`narrow_screen_test.dart`) apre 7 schermate (accessi, scelta del personaggio, elenco, dettaglio, scelta del loot, menu staff, modulo) a **320, 360 e 412 px** e verifica che nessuna vada in overflow.
+- Ha trovato un difetto reale solo a 320 px: nell'intestazione dell'elenco il marchio con la scritta sforava di 2 pixel (con tre pulsanti a destra). Ora il testo si accorcia se manca spazio (`Flexible` + `ellipsis`) e sotto i 340 px resta solo il sigillo.
+- 182 test.
+
+**Come funziona la UI "responsive" in questa app** (da saper spiegare)
+- **Colonna centrata con larghezza massima**: elenco e dettaglio stanno in un `ConstrainedBox(maxWidth: 720)`, il login in 448. Su uno schermo largo non si allungano; su uno stretto occupano tutto. ≈ `max-w-3xl mx-auto`.
+- **Soglie con `MediaQuery.sizeOf(context).width`**: il banner delle schede sparisce sotto i 460 px, lo sfondo passa all'immagine piccola sotto i 768 px (le stesse soglie del sito), il marchio perde la scritta sotto i 340 px. ≈ media query CSS (`min-[460px]:block`).
+- **`Wrap`** per chip e pulsanti: vanno a capo da soli quando non c'è spazio. ≈ `flex-wrap`.
+- **`Expanded` / `Flexible`**: dicono a un figlio di una `Row` di prendere lo spazio che resta, o di restringersi. Senza, un testo lungo esce dallo schermo.
+- **`IntrinsicHeight` + `stretch`**: il banner della scheda prende l'altezza del testo accanto.
+- **Scorrimento**: ogni schermata con molto contenuto sta in un `ListView` o `SingleChildScrollView`.
+
+**Equivalenti React/TS**
+
+| Flutter | CSS / React |
+|---|---|
+| `MediaQuery.sizeOf(context).width` | `window.innerWidth` / `useMediaQuery` / `@media` |
+| `ConstrainedBox(maxWidth)` + `Align` | `max-width` + `margin: 0 auto` |
+| `Wrap` | `display: flex; flex-wrap: wrap` |
+| `Flexible(child: Text(overflow: ellipsis))` | `min-width: 0; overflow: hidden; text-overflow: ellipsis` |
+| overflow: striscia gialla e nera, errore in debug | il contenuto esce dal contenitore (nessun errore) |
+
+**Concetti nuovi**
+- **L'overflow è un errore, non uno stile rotto.** In Flutter un widget che non ci sta solleva un'eccezione (in debug disegna la striscia gialla e nera). Questo lo rende **testabile**: un test che si limita ad aprire la schermata a una certa larghezza fallisce se c'è overflow. In CSS lo stesso problema passa inosservato.
+- **Il font dei test è più largo del vero**: ogni lettera è un quadrato. Per non avere falsi allarmi riduco la scala del testo (`textScaleFactorTestValue = 0.6`) per avvicinarmi a Nunito Sans. Quindi il test è un controllo, non una misura: l'ultima parola resta al browser.
+- **Test che riusano i finti degli altri test** (`import 'loot_test.dart' show LootBackend`): si importano solo le classi, i test di quel file non si rieseguono.
+
+**Domande possibili**
+- *"Come hai reso l'app responsive?"* → Con tre strumenti: una colonna centrata con larghezza massima, qualche soglia su `MediaQuery` per ciò che cambia davvero (banner, sfondo, marchio), e widget che si adattano da soli (`Wrap`, `Flexible`). Non ci sono layout separati per telefono e desktop: è la stessa schermata che si restringe.
+- *"Come testi il responsive?"* → Un test che apre le schermate a 320, 360 e 412 px. In Flutter l'overflow è un'eccezione, quindi basta che la schermata si disegni. Ha trovato davvero un caso (a 320 px).
+- *"Cosa non copre?"* → Il test non dice se è *bello* a 360 px, solo che non sfora. E non copre il landscape né i tablet.
+
+**Limiti noti**: non ho provato lo schermo stretto in un vero browser (lo fai tu con gli strumenti per sviluppatori: F12 → icona del telefono). Nessun layout a due colonne per schermi larghi: l'app resta una colonna da 720 px.

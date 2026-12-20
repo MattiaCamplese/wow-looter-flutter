@@ -33,8 +33,10 @@ class RaidsScreen extends ConsumerWidget {
             )
           : null,
       appBar: AppBar(
-        // Il marchio al posto del titolo, come l'intestazione del sito.
-        title: const Brand(),
+        // Il marchio al posto del titolo, come l'intestazione del sito. Sui
+        // telefoni più piccoli (< 340 px) con tre pulsanti a destra non c'è
+        // spazio per la scritta: resta solo il sigillo.
+        title: Brand(showText: MediaQuery.sizeOf(context).width >= 340),
         actions: <Widget>[
           const ThemeToggleButton(),
           IconButton(

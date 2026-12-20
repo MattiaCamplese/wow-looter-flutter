@@ -52,9 +52,11 @@ Future<ProviderContainer> avviaConRaid(
   FakeRaidsBackend backend, {
   List<Override> overrides = const <Override>[],
   bool loggedIn = true,
+  Size size = const Size(800, 2400),
 }) async {
-  // Schermo alto: il dettaglio ha molte righe e non voglio scorrere.
-  tester.view.physicalSize = const Size(800, 2400);
+  // Di default uno schermo alto: il dettaglio ha molte righe e non voglio
+  // scorrere. I test sullo schermo stretto passano la loro misura.
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
 

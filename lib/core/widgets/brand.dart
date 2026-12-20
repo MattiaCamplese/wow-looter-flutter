@@ -30,10 +30,12 @@ class BrandMark extends StatelessWidget {
 }
 
 /// Sigillo e scritta: "Wow" nel colore del testo, "Looter" nell'accento.
+/// Con [showText] a `false` resta solo il sigillo (per gli schermi stretti).
 class Brand extends StatelessWidget {
-  const Brand({super.key, this.large = false});
+  const Brand({super.key, this.large = false, this.showText = true});
 
   final bool large;
+  final bool showText;
 
   @override
   Widget build(BuildContext context) {
@@ -43,23 +45,31 @@ class Brand extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         BrandMark(size: large ? 48 : 34),
-        const SizedBox(width: 10),
-        Text.rich(
-          TextSpan(
-            children: <InlineSpan>[
-              const TextSpan(text: 'Wow'),
+        if (showText) ...<Widget>[
+          const SizedBox(width: 10),
+          // `Flexible` + `ellipsis`: se lo spazio non basta il testo si
+          // accorcia invece di uscire dallo schermo (l'overflow di Flutter).
+          Flexible(
+            child: Text.rich(
               TextSpan(
-                text: 'Looter',
-                style: TextStyle(color: c.primary),
+                children: <InlineSpan>[
+                  const TextSpan(text: 'Wow'),
+                  TextSpan(
+                    text: 'Looter',
+                    style: TextStyle(color: c.primary),
+                  ),
+                ],
               ),
-            ],
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                fontSize: large ? 28 : 19,
+                fontWeight: FontWeight.w900,
+                letterSpacing: -0.5,
+              ),
+            ),
           ),
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-            fontSize: large ? 28 : 19,
-            fontWeight: FontWeight.w900,
-            letterSpacing: -0.5,
-          ),
-        ),
+        ],
       ],
     );
   }
