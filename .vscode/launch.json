@@ -1,0 +1,16 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "WoW Looter (Chrome, backend di produzione)",
+      "request": "launch",
+      "type": "dart",
+      "deviceId": "chrome",
+      "toolArgs": [
+        "--web-port",
+        "5000",
+        "--dart-define=API_URL=https://wow-looter-backend.vercel.app"
+      ]
+    }
+  ]
+}

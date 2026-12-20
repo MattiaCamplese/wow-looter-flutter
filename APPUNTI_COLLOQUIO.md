@@ -154,3 +154,39 @@
 - *"Come testi uno stato senza interfaccia?"* → Con un `ProviderContainer`: leggo il provider, chiamo i metodi del `Notifier` e controllo i valori. È un unit test puro, veloce.
 
 **Limite noto**: la sessione è solo in memoria, quindi ricaricare la pagina riporta al login. Il salvataggio del token nel browser arriva con il flusso Battle.net.
+
+### Passo 4b-1: client HTTP, repository e stati di caricamento/errore (2026-12-20)
+
+**Cosa abbiamo fatto**
+- Aggiunto il pacchetto `http`. Nuova cartella `lib/core/` per ciò che è condiviso: `config.dart` (URL del backend), `api_client.dart` (client + `ApiException`), `providers.dart` (provider di `http.Client` e `ApiClient`).
+- `features/auth/data/auth_repository.dart`: unico punto che conosce gli URL. Per ora una sola chiamata, `GET /api/auth/bnet/status`, in sola lettura.
+- `bnetStatusProvider` (un `FutureProvider`) e la schermata di login con i tre stati: caricamento, errore con "Riprova", pronto (oppure "login non attivo").
+- `.vscode/launch.json`: F5 avvia in Chrome sulla porta 5000 con `--dart-define=API_URL=...`.
+- Test: 6 unit test del repository con un server finto (`MockClient`) e 3 nuovi widget test degli stati. In tutto 12 test. In più ho verificato a mano la chiamata vera contro la produzione.
+
+**Equivalenti React/TS**
+
+| Dart / Flutter | React / TS |
+|---|---|
+| `String.fromEnvironment('API_URL')` + `--dart-define` | `import.meta.env.VITE_API_URL` |
+| `http.Client().get(Uri.parse(url))` | `fetch(url)` |
+| `ApiException` | una classe `ApiError extends Error` |
+| `jsonDecode(body)` → `dynamic`, poi `is! Map<String, dynamic>` | `res.json()` → `any`, poi un type guard o Zod |
+| `FutureProvider` → `AsyncValue` | `useQuery` di TanStack Query (`isLoading`/`error`/`data`) |
+| `asyncValue.when(loading:, error:, data:)` | `if (isLoading) … if (error) … return data` |
+| `ref.invalidate(provider)` | `queryClient.invalidateQueries(...)` / `refetch()` |
+| `MockClient` | MSW o `jest.fn()` su `fetch` |
+| `overrideWith` su un provider nei test | `jest.mock` di un hook o di una query |
+
+**Concetti nuovi**
+- **`dynamic` e i controlli a runtime**: `jsonDecode` non conosce la forma del JSON. Controllo io il tipo prima di usarlo (`is!` restringe il tipo, come un type guard). Non c'è un equivalente di Zod in questa fase: si scrive il parser a mano, e per i modelli arriveranno `fromJson`.
+- **`when` è esaustivo**: il compilatore obbliga a gestire loading, errore e dato. In React è facile dimenticare uno stato.
+- **Retry automatico di Riverpod 3**: i provider che falliscono si ripetono da soli. Per il login l'ho spento (`retry: … => null`): vogliamo mostrare subito l'errore.
+- **`required this._baseUrl`**: parametro con nome pubblico che inizializza un campo privato (Dart 3.12+).
+- **Dipendenze invertite**: `ApiClient` riceve `http.Client` dal costruttore e non lo crea lui. Per questo nei test basta passare un `MockClient`.
+
+**Domande possibili**
+- *"Perché un repository e non chiamare `http` dalla schermata?"* → La schermata non deve sapere URL, JSON e codici di errore. Separando i livelli si cambia il backend senza toccare l'interfaccia e si testa la logica senza interfaccia e senza rete.
+- *"Come gestisci gli errori di rete?"* → Il client li traduce tutti in una sola `ApiException` (rete assente, status non 2xx, JSON non valido). La schermata mostra il messaggio e offre "Riprova"; non c'è un `try/catch` sparso nell'interfaccia.
+- *"Come passi la configurazione senza committarla?"* → Con `--dart-define` a compile-time. Un URL non è un segreto, ma il meccanismo è lo stesso che servirebbe per una chiave. Per questo l'app non contiene nessun segreto Blizzard: lo scambio OAuth lo fa il backend.
+- *"Come hai verificato che funziona davvero?"* → Con test sul client finto, che coprono successo, 500, JSON rotto, rete assente e URL mancante, e con una chiamata reale in sola lettura alla produzione, per controllare il formato vero della risposta.
