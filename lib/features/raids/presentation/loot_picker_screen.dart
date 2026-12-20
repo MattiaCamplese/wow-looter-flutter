@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/app_colors.dart';
 import '../../../core/api_client.dart';
+import '../../../core/quality_colors.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/error_message.dart';
 import '../../../core/wow_classes.dart';
@@ -12,6 +13,7 @@ import '../../auth/domain/current_user.dart';
 import '../application/raids_providers.dart';
 import '../domain/loot_catalog.dart';
 import '../domain/raid.dart';
+import 'item_widgets.dart';
 
 /// Scelta degli oggetti da prenotare (soft reserve) per un raid.
 ///
@@ -253,19 +255,32 @@ class _PickerState extends ConsumerState<_Picker> {
         .map((String id) => wowClassById(id)?.name ?? id)
         .join(', ');
 
-    return CheckboxListTile(
-      value: selected,
-      // `null` = disabilitato: con il limite raggiunto non si aggiungono
-      // altri oggetti, ma si può sempre toglierne uno.
-      onChanged: _busy || (_full && !selected)
-          ? null
-          : (bool? value) => _toggle(item.id, value ?? false),
-      title: Text(
-        item.name,
-        style: TextStyle(color: _qualityColor(item.quality)),
-      ),
-      subtitle: Text(
-        <String>[item.slot, ?boss, if (classes.isNotEmpty) classes].join(' · '),
+    return ItemTooltip(
+      item: item,
+      child: CheckboxListTile(
+        value: selected,
+        // L'oggetto scelto si riconosce a colpo d'occhio dal fondo.
+        tileColor: selected ? context.colors.primarySoft : null,
+        secondary: ItemIcon(item: item),
+        // `null` = disabilitato: con il limite raggiunto non si aggiungono
+        // altri oggetti, ma si può sempre toglierne uno.
+        onChanged: _busy || (_full && !selected)
+            ? null
+            : (bool? value) => _toggle(item.id, value ?? false),
+        title: Text(
+          item.name,
+          style: TextStyle(
+            color: qualityColor(item.quality),
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        subtitle: Text(
+          <String>[
+            item.slot,
+            ?boss,
+            if (classes.isNotEmpty) classes,
+          ].join(' · '),
+        ),
       ),
     );
   }
@@ -311,13 +326,3 @@ class _PickerState extends ConsumerState<_Picker> {
     );
   }
 }
-
-/// I colori delle qualità degli oggetti in WoW (gli stessi del sito).
-Color _qualityColor(String quality) => switch (quality) {
-  'legendary' => AppColors.qualityLegendary,
-  'epic' => AppColors.qualityEpic,
-  'rare' => AppColors.qualityRare,
-  'uncommon' => AppColors.qualityUncommon,
-  'poor' => AppColors.qualityPoor,
-  _ => AppColors.qualityCommon,
-};

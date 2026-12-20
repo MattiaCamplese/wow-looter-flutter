@@ -1,5 +1,6 @@
 // Genera assets/data/loot.json: raid -> boss -> oggetti, con nome, slot,
-// qualità e classi di ogni oggetto.
+// qualità, classi, icona, item level, probabilità di drop e tooltip di ogni
+// oggetto.
 //
 // Uso (dalla cartella del progetto):
 //   node tool/generate_loot_data.mjs <frontend raids.json> <backend raid-items.json>
@@ -37,11 +38,18 @@ for (const raid of raids) {
     for (const id of boss.itemIds) {
       const item = data.items[id];
       if (!item) throw new Error(`Oggetto ${id} (${boss.name}) senza dati`);
+      // Il tooltip è un elenco di righe `[testo, stile?]`. La prima è il nome,
+      // che l'app ha già (`n`): si scarta per non salvarlo due volte.
+      const [, ...tooltip] = item.tooltip ?? [];
       items[id] = {
         n: item.name,
         q: item.quality,
         s: item.slot,
+        i: item.icon,
+        l: item.itemLevel,
         ...(item.classes?.length ? { c: item.classes } : {}),
+        ...(item.dropChance != null ? { d: item.dropChance } : {}),
+        t: tooltip,
       };
     }
   }

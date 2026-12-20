@@ -1,3 +1,20 @@
+/// Una riga del tooltip di un oggetto, con lo stile che il gioco le dà
+/// (`Misc` = giallo, `Uncommon` = verde, `Poor` = grigio, `indent` = rientrata,
+/// `alignRight` = va a destra della riga prima…). Lo stile è null per il testo
+/// normale.
+class TooltipLine {
+  const TooltipLine(this.text, [this.style]);
+
+  final String text;
+  final String? style;
+
+  /// Da `["Cloth", "alignRight"]` o `["94 Armor"]`.
+  factory TooltipLine.fromJson(List<dynamic> json) => TooltipLine(
+    json[0] as String,
+    json.length > 1 ? json[1] as String : null,
+  );
+}
+
 /// Un oggetto che può cadere in un raid.
 class LootItem {
   const LootItem({
@@ -6,6 +23,10 @@ class LootItem {
     required this.quality,
     required this.slot,
     this.classes = const <String>[],
+    this.icon,
+    this.itemLevel,
+    this.dropChance,
+    this.tooltip = const <TooltipLine>[],
   });
 
   final int id;
@@ -19,6 +40,17 @@ class LootItem {
 
   /// Classi che possono usarlo (id come `mage`); vuoto = tutte.
   final List<String> classes;
+
+  /// Nome del file dell'icona (`inv_helmet_53`), senza estensione.
+  final String? icon;
+
+  final int? itemLevel;
+
+  /// Probabilità di drop dal boss, da 0 a 1 (`0.1878` = 18,78%).
+  final double? dropChance;
+
+  /// Il testo del tooltip, riga per riga, **senza** il nome (è in [name]).
+  final List<TooltipLine> tooltip;
 }
 
 /// Un boss con gli oggetti che può lasciare.
@@ -82,6 +114,13 @@ class LootCatalog {
         classes: <String>[
           for (final dynamic c in item['c'] as List<dynamic>? ?? <dynamic>[])
             c as String,
+        ],
+        icon: item['i'] as String?,
+        itemLevel: (item['l'] as num?)?.toInt(),
+        dropChance: (item['d'] as num?)?.toDouble(),
+        tooltip: <TooltipLine>[
+          for (final dynamic line in item['t'] as List<dynamic>? ?? <dynamic>[])
+            TooltipLine.fromJson(line as List<dynamic>),
         ],
       );
     });

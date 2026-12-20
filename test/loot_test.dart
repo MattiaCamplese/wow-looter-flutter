@@ -1,8 +1,11 @@
 import 'dart:convert';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
+
+import 'package:wow_looter/features/raids/presentation/item_widgets.dart';
 
 import 'support/raid_fixtures.dart';
 import 'support/raids_app.dart';
@@ -203,9 +206,11 @@ void main() {
         LootBackend(signupStatus: 'accepted', mine: [101, 102]),
       );
 
-      // Nel pannello e nell'elenco di tutti.
-      expect(find.text('Spada di Prova'), findsOneWidget);
-      expect(find.text('Anello di Prova'), findsOneWidget);
+      // Nel pannello e nell'elenco di tutti: ognuno con la sua icona.
+      expect(find.text('Spada di Prova'), findsNWidgets(2));
+      expect(find.text('Anello di Prova'), findsNWidgets(2));
+      // 2 nel pannello + 2 di Mattia e 1 di Jaina nell'elenco.
+      expect(find.byType(ItemIcon), findsNWidgets(5));
       expect(find.text('Modifica'), findsOneWidget);
     });
 
@@ -242,6 +247,30 @@ void main() {
   });
 
   group('scelta degli oggetti', () {
+    testWidgets('ogni oggetto ha la sua icona e, col mouse, il suo tooltip', (
+      WidgetTester tester,
+    ) async {
+      final backend = LootBackend(signupStatus: 'accepted');
+      await apriScelta(tester, backend, 'Scegli gli oggetti');
+      await tester.tap(find.text('Lucifron'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ItemIcon), findsNWidgets(3));
+      expect(find.byType(GameTooltip), findsNothing);
+
+      final TestGesture mouse = await tester.createGesture(
+        kind: PointerDeviceKind.mouse,
+      );
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+      await mouse.moveTo(tester.getCenter(find.text('Spada di Prova')));
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(find.byType(GameTooltip), findsOneWidget);
+      expect(find.text('+10 Strength'), findsOneWidget);
+      expect(find.text('Probabilità di drop: 18,8%'), findsOneWidget);
+    });
+
     testWidgets('si sceglie fino al limite, poi le altre caselle si bloccano', (
       WidgetTester tester,
     ) async {
@@ -301,12 +330,12 @@ void main() {
           'itemIds': [101, 102],
         },
       ]);
-      // Di nuovo sul dettaglio, riletto: i nomi sono nel pannello (uno per
-      // riga) e nell'elenco di tutti (uniti in una riga).
+      // Di nuovo sul dettaglio, riletto: ogni nome è nel pannello e
+      // nell'elenco di tutti.
       expect(find.text('Scegli il loot'), findsNothing);
       expect(find.text('Prenotazione salvata'), findsOneWidget);
-      expect(find.text('Spada di Prova'), findsOneWidget);
-      expect(find.text('Spada di Prova, Anello di Prova'), findsOneWidget);
+      expect(find.text('Spada di Prova'), findsNWidgets(2));
+      expect(find.text('Anello di Prova'), findsNWidgets(2));
       expect(find.text('Modifica'), findsOneWidget);
     });
 

@@ -15,7 +15,8 @@ const String testLootJson = '''
     ]}
   ],
   "items": {
-    "101": {"n": "Spada di Prova", "q": "epic", "s": "Main Hand"},
+    "101": {"n": "Spada di Prova", "q": "epic", "s": "Main Hand", "i": "inv_sword_01", "l": 66, "d": 0.1878,
+      "t": [["Item Level 66", "Misc"], ["Main Hand"], ["Sword", "alignRight"], ["+10 Strength"], ["Equip: Aumenta la potenza d'attacco di 20.", "Uncommon"], ["Pezzo del set", "indent"]]},
     "102": {"n": "Anello di Prova", "q": "rare", "s": "Finger", "c": ["mage"]},
     "103": {"n": "Mantello di Prova", "q": "epic", "s": "Back"},
     "104": {"n": "Cappello del Fuoco", "q": "epic", "s": "Head", "c": ["mage", "warlock"]},

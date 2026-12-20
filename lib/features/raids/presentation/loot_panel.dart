@@ -11,6 +11,7 @@ import '../../auth/domain/current_user.dart';
 import '../application/raids_providers.dart';
 import '../domain/loot_catalog.dart';
 import '../domain/raid.dart';
+import 'item_widgets.dart';
 
 /// "Il tuo loot": gli oggetti che hai prenotato (soft reserve) e il modo di
 /// sceglierli. Si può prenotare solo con l'iscrizione **accettata**.
@@ -164,10 +165,16 @@ class ReservationsSection extends ConsumerWidget {
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-                subtitle: Text(
-                  r.itemIds
-                      .map((int id) => catalog?.nameOf(id) ?? '#$id')
-                      .join(', '),
+                subtitle: Padding(
+                  padding: const EdgeInsets.only(top: 6, bottom: 6),
+                  child: Wrap(
+                    spacing: 16,
+                    runSpacing: 8,
+                    children: <Widget>[
+                      for (final int id in r.itemIds)
+                        ItemLabel(id: id, item: catalog?.item(id), size: 28),
+                    ],
+                  ),
                 ),
               ),
           ],
@@ -177,7 +184,8 @@ class ReservationsSection extends ConsumerWidget {
   }
 }
 
-/// I nomi degli oggetti prenotati, con il catalogo letto in background.
+/// Gli oggetti prenotati (icona, nome, tooltip), con il catalogo letto in
+/// background.
 class _ReservedItems extends ConsumerWidget {
   const _ReservedItems({required this.itemIds});
 
@@ -193,13 +201,10 @@ class _ReservedItems extends ConsumerWidget {
       children: <Widget>[
         for (final int id in itemIds)
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 2),
-            child: Row(
-              children: <Widget>[
-                const Icon(Icons.diamond_outlined, size: 16),
-                const SizedBox(width: 8),
-                Expanded(child: Text(catalog?.nameOf(id) ?? '#$id')),
-              ],
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: ItemLabel(id: id, item: catalog?.item(id), size: 40),
             ),
           ),
       ],

@@ -82,6 +82,20 @@ void main() {
       crown.classes.join() != 'mage') {
     problems.add('16795 non è la Arcanist Crown attesa');
   }
+  if (crown?.icon != 'inv_helmet_53' || crown?.itemLevel != 66) {
+    problems.add('16795: icona o item level non letti');
+  }
+
+  // Ogni oggetto deve avere icona e tooltip: senza, l'app mostrerebbe un
+  // segnaposto e un tooltip vuoto senza avvisare.
+  for (final LootItem item in catalog.items.values) {
+    if (item.icon == null || item.icon!.isEmpty) {
+      problems.add('${item.id} (${item.name}): manca l\'icona');
+    }
+    if (item.tooltip.isEmpty) {
+      problems.add('${item.id} (${item.name}): manca il tooltip');
+    }
+  }
 
   if (problems.isNotEmpty) {
     stderr.writeln('\nProblemi:');
