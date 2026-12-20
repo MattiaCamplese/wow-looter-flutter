@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:wow_looter/app/app.dart';
 import 'package:wow_looter/app/router.dart';
+import 'package:wow_looter/app/routes.dart';
 import 'package:wow_looter/core/api_client.dart';
 import 'package:wow_looter/core/providers.dart';
 import 'package:wow_looter/features/auth/application/bnet_status_provider.dart';
@@ -130,7 +131,10 @@ void main() {
       'jwt-nuovo',
     );
     expect(container.read(pendingBnetCallbackProvider), isNull);
-    expect(find.text('Qui ci saranno i raid'), findsOneWidget);
+    expect(
+      find.text('Nessun raid in programma nei prossimi 90 giorni'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('con un solo personaggio è già scelto', (

@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../features/auth/application/session_controller.dart';
 import 'api_client.dart';
 import 'config.dart';
 
@@ -16,22 +16,28 @@ final Provider<http.Client> httpClientProvider = Provider<http.Client>((
   return client;
 });
 
-/// Il client del nostro backend, già configurato con l'URL.
-final Provider<ApiClient> apiClientProvider = Provider<ApiClient>(
-  (Ref ref) =>
-      ApiClient(httpClient: ref.watch(httpClientProvider), baseUrl: apiUrl),
+/// L'URL del backend. Un provider (e non la costante direttamente) così i
+/// test possono indicarne uno finto: `apiUrl` è risolto a compile-time e nei
+/// test è vuoto.
+final Provider<String> apiBaseUrlProvider = Provider<String>(
+  (Ref ref) => apiUrl,
 );
 
-/// Archivio chiave/valore del browser (≈ `localStorage`).
+/// Il client del nostro backend: URL configurato e token della sessione.
 ///
-/// Aprirlo è asincrono, ma i provider qui sono sincroni: lo apre `main()`
-/// prima di avviare l'app e lo inserisce con un `override`. Così il resto
-/// del codice lo legge senza `await`. Nei test si inserisce una versione
-/// finta, in memoria.
-final Provider<SharedPreferences> sharedPreferencesProvider =
-    Provider<SharedPreferences>((Ref ref) {
-      throw UnimplementedError('Va sostituito con un override in main()');
-    });
+/// Il token si legge *a ogni richiesta* (con `ref.read` dentro la funzione),
+/// non una volta sola: così il client resta lo stesso quando si entra o si
+/// esce. Se il backend risponde 401 a una richiesta con token, la sessione è
+/// scaduta: la chiudiamo e il router riporta al login.
+/// È l'unico punto di `core/` che conosce la sessione.
+final Provider<ApiClient> apiClientProvider = Provider<ApiClient>(
+  (Ref ref) => ApiClient(
+    httpClient: ref.watch(httpClientProvider),
+    baseUrl: ref.watch(apiBaseUrlProvider),
+    tokenProvider: () => ref.read(sessionProvider)?.accessToken,
+    onUnauthorized: () => ref.read(sessionProvider.notifier).signOut(),
+  ),
+);
 
 /// Apre un indirizzo nel browser, nella stessa scheda (`_self`).
 /// È un provider così i test possono registrare l'indirizzo senza aprirlo.

@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:wow_looter/core/providers.dart';
+import 'package:wow_looter/core/storage.dart';
+import 'package:wow_looter/features/raids/application/raids_providers.dart';
+import 'package:wow_looter/features/raids/domain/raid.dart';
 
 /// Crea un `ProviderContainer` per i test, con l'archivio del browser finto
 /// (in memoria) e già riempito con [prefs]. Si chiude da solo a fine test.
@@ -12,6 +14,7 @@ import 'package:wow_looter/core/providers.dart';
 Future<ProviderContainer> makeContainer({
   Map<String, Object> prefs = const <String, Object>{},
   List<Override> overrides = const <Override>[],
+  bool emptyRaids = true,
 }) async {
   SharedPreferences.setMockInitialValues(prefs);
   final SharedPreferences sharedPrefs = await SharedPreferences.getInstance();
@@ -19,6 +22,10 @@ Future<ProviderContainer> makeContainer({
   final container = ProviderContainer(
     overrides: <Override>[
       sharedPreferencesProvider.overrideWithValue(sharedPrefs),
+      // Di default la lista dei raid è vuota, senza rete. I test che vogliono
+      // la vera catena (client, token, parsing) passano `emptyRaids: false`.
+      if (emptyRaids)
+        upcomingRaidsProvider.overrideWith((ref) async => <Raid>[]),
       ...overrides,
     ],
   );

@@ -4,7 +4,7 @@ import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app/app.dart';
-import 'core/providers.dart';
+import 'core/storage.dart';
 import 'features/auth/application/pending_bnet_callback.dart';
 
 Future<void> main() async {

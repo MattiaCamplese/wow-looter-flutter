@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:wow_looter/app/app.dart';
 import 'package:wow_looter/app/router.dart';
+import 'package:wow_looter/app/routes.dart';
 import 'package:wow_looter/core/api_client.dart';
 import 'package:wow_looter/core/providers.dart';
 import 'package:wow_looter/features/auth/application/bnet_status_provider.dart';
@@ -56,7 +57,10 @@ void main() {
 
     // Parte dalla schermata di login.
     expect(find.text('Accedi con Battle.net'), findsOneWidget);
-    expect(find.text('Qui ci saranno i raid'), findsNothing);
+    expect(
+      find.text('Nessun raid in programma nei prossimi 90 giorni'),
+      findsNothing,
+    );
 
     // Il tocco apre l'indirizzo di login del backend, con l'origine di
     // ritorno. La sessione resta chiusa: l'accesso avviene fuori dall'app.
@@ -66,12 +70,18 @@ void main() {
     expect(aperti.single.path, '/api/auth/bnet/login');
     expect(aperti.single.queryParameters['return'], Uri.base.origin);
     expect(container.read(sessionProvider), isNull);
-    expect(find.text('Qui ci saranno i raid'), findsNothing);
+    expect(
+      find.text('Nessun raid in programma nei prossimi 90 giorni'),
+      findsNothing,
+    );
 
     // Al ritorno da Blizzard main() apre la sessione: simulo quel passaggio.
     container.read(sessionProvider.notifier).signIn('token-di-prova');
     await tester.pumpAndSettle();
-    expect(find.text('Qui ci saranno i raid'), findsOneWidget);
+    expect(
+      find.text('Nessun raid in programma nei prossimi 90 giorni'),
+      findsOneWidget,
+    );
 
     // Tocco su "Esci": la sessione si chiude e si torna al login.
     await tester.tap(find.byTooltip('Esci'));
@@ -84,7 +94,10 @@ void main() {
   ) async {
     await avviaApp(tester, prefs: <String, Object>{'access_token': 'salvato'});
 
-    expect(find.text('Qui ci saranno i raid'), findsOneWidget);
+    expect(
+      find.text('Nessun raid in programma nei prossimi 90 giorni'),
+      findsOneWidget,
+    );
     expect(find.text('Accedi con Battle.net'), findsNothing);
   });
 
@@ -98,7 +111,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Accedi con Battle.net'), findsOneWidget);
-    expect(find.text('Qui ci saranno i raid'), findsNothing);
+    expect(
+      find.text('Nessun raid in programma nei prossimi 90 giorni'),
+      findsNothing,
+    );
   });
 
   testWidgets('la pagina di ritorno porta ai raid se la sessione c\'è', (
@@ -111,7 +127,10 @@ void main() {
     container.read(routerProvider).go(AppRoutes.bnetCallback);
     await tester.pumpAndSettle();
 
-    expect(find.text('Qui ci saranno i raid'), findsOneWidget);
+    expect(
+      find.text('Nessun raid in programma nei prossimi 90 giorni'),
+      findsOneWidget,
+    );
   });
 
   testWidgets(

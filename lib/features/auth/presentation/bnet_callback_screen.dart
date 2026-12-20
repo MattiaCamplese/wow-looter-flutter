@@ -9,7 +9,7 @@ import '../application/pending_bnet_callback.dart';
 import '../application/session_controller.dart';
 import '../domain/bnet_callback.dart';
 import '../domain/bnet_character.dart';
-import '../domain/wow_classes.dart';
+import '../../../core/wow_classes.dart';
 
 /// Pagina di ritorno da Battle.net per i casi che non portano subito dentro:
 /// primo accesso (scelta del personaggio) oppure errore.

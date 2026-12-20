@@ -268,3 +268,44 @@
 - *"Come hai testato una scrittura sulla produzione?"* → Non l'ho fatto: i test usano un backend finto che registra il corpo inviato a `complete`, e controllano che sia esattamente ciò che l'utente ha scelto. L'unica chiamata reale è stata una POST con un ticket inventato, che il backend rifiuta con 401 senza scrivere.
 
 **Limiti noti**: il ticket resta nell'indirizzo finché non si completa o si annulla. Per questo ha una scadenza di 15 minuti e non dà altri permessi. Un token scaduto non fa uscire in automatico (serve gestire il 401).
+
+### Passo 5: elenco dei raid e dettaglio (2026-12-20)
+
+**Cosa abbiamo fatto**
+- `ApiClient` ora manda da solo `Authorization: Bearer <token>` e, se il backend risponde **401** a una richiesta che aveva il token, chiude la sessione: il router riporta al login. Chiude il limite "token scaduto" rimasto aperto.
+- Nuova feature `lib/features/raids/` con gli stessi strati di `auth`: `domain/` (modelli), `data/` (repository), `application/` (provider), `presentation/` (schermate).
+- `GET /api/events?from&to` → elenco dei prossimi 90 giorni (schede con data, posti per ruolo `1/2`, "Chiuso", il tuo stato). `GET /api/events/:id` → dettaglio con il roster per ruolo e "Altre iscrizioni".
+- Rotta figlia `/raids/:id`: la pagina di dettaglio sta sopra l'elenco (tasto "indietro") ed è un indirizzo vero, quindi si può ricaricare.
+- Classi e ruoli di WoW spostati in `lib/core/` (li usano sia auth sia raid). `AppRoutes` in un file suo, per evitare un giro di import tra router e schermate.
+- Solo lettura: nessuna scrittura sul backend. 73 test.
+
+**Equivalenti React/TS**
+
+| Dart / Flutter | React / TS |
+|---|---|
+| `tokenProvider: () => ref.read(sessionProvider)?.accessToken` | un interceptor axios che legge il token a ogni richiesta |
+| `onUnauthorized` su 401 → `signOut()` | un interceptor di risposta: su 401 `logout()` e redirect |
+| `FutureProvider.autoDispose.family<RaidDetail, String>` | `useQuery({ queryKey: ['raid', id], gcTime: 0 })` |
+| `ref.invalidate(provider)` | `queryClient.invalidateQueries` |
+| `ListView.builder` | lista virtualizzata (react-window) |
+| `InkWell` | un `<div onClick>` con effetto ripple |
+| `Wrap` | `display: flex; flex-wrap: wrap; gap` |
+| `GoRoute(path: ':id')` figlia di `/raids` | route annidata `/raids/:id` con `useParams()` |
+| `enum` con un caso `unknown` | un `switch` con `default` su una stringa non prevista |
+| `switch` esaustivo su un enum (`Role`) | `Record<Role, number>` o un `never` check |
+
+**Concetti nuovi**
+- **Il token si legge a ogni richiesta**, non alla creazione del client: il client resta lo stesso quando si entra o si esce. Se lo leggessi una volta sola, userebbe un token vecchio.
+- **Difendersi da un JSON inatteso**: il repository esegue il parsing dentro `_parse`, che trasforma un campo mancante (`TypeError`) in un `ApiException`. L'utente vede "Risposta del server non valida" con "Riprova" invece di una schermata rossa.
+- **Un enum con `unknown`**: se il backend aggiunge uno stato nuovo, il client non crasha. Si mostra "Sconosciuto" e basta.
+- **`RefreshIndicator` vs pulsante**: il "tira per aggiornare" è un gesto da touch; sul web con il mouse non funziona bene. Per questo c'è un'icona "Aggiorna".
+- **`autoDispose`**: la cache del dettaglio si butta quando si esce dalla pagina. Riaprendo un raid si rilegge il roster. L'elenco invece resta in cache.
+- **Test della catena vera**: nei test delle schermate sostituisco solo la rete (`MockClient`) e l'URL. Token salvato, `apiClientProvider`, repository, parsing e interfaccia sono quelli veri.
+
+**Domande possibili**
+- *"Come gestisci un token scaduto?"* → Il client intercetta il 401 *solo se aveva mandato un token*: in quel caso la sessione è finita, la cancella (anche dal browser) e il router riporta al login. Un 401 senza token (per esempio un ticket Battle.net scaduto) non tocca la sessione. Ci sono test per entrambi i casi.
+- *"Perché il repository e non il provider chiama l'API?"* → Il provider orchestra lo stato (caricamento, errore), il repository sa *come* si parla con il backend e come si legge la risposta. Nei test sostituisco il livello che mi serve: la rete per il repository, o il provider per le schermate.
+- *"Cosa succede se il backend cambia la risposta?"* → Il parsing è difensivo: i campi opzionali hanno un valore di ripiego, gli stati sconosciuti diventano `unknown`, un campo obbligatorio mancante diventa un errore leggibile. Non copre ogni caso: in un progetto più grande si genererebbe il client da una specifica OpenAPI o si userebbe `json_serializable`.
+- *"Perché non usi `intl` per le date?"* → Servono solo nomi di giorni e mesi in italiano: due elenchi in una funzione da dieci righe, con un test. `intl` aggiunge una dipendenza e i dati di lingua da inizializzare. Se servissero più lingue o formati, lo userei.
+
+**Limiti noti**: l'elenco è fisso sui prossimi 90 giorni (niente filtro per gilda né calendario). Il roster non mostra ancora le prenotazioni di loot né il loot assegnato. Le schermate le ho viste solo nei test.

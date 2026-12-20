@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:wow_looter/features/auth/domain/wow_classes.dart';
+import 'package:wow_looter/core/wow_classes.dart';
 
 void main() {
   // Copia di CLASS_SPECS del backend (backend/src/lib/wow.ts). Se il backend

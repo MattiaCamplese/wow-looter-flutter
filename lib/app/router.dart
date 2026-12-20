@@ -4,17 +4,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../features/auth/application/pending_bnet_callback.dart';
 import '../features/auth/application/session_controller.dart';
-import '../features/auth/domain/bnet_callback.dart';
 import '../features/auth/presentation/bnet_callback_screen.dart';
 import '../features/auth/presentation/login_screen.dart';
+import '../features/raids/presentation/raid_detail_screen.dart';
 import '../features/raids/presentation/raids_screen.dart';
-
-/// Percorsi dell'app in un unico posto, così non sono stringhe sparse.
-abstract final class AppRoutes {
-  static const login = '/login';
-  static const raids = '/raids';
-  static const bnetCallback = bnetCallbackPath;
-}
+import 'routes.dart';
 
 /// Il router come provider: Riverpod lo crea una volta sola e lo tiene.
 /// Un `ProviderScope` nuovo (per esempio in un test) ne crea uno nuovo.
@@ -61,6 +55,16 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
         path: AppRoutes.raids,
         builder: (BuildContext context, GoRouterState state) =>
             const RaidsScreen(),
+        // Rotta figlia: `/raids/:id`. La pagina si apre *sopra* l'elenco,
+        // quindi c'è il tasto "indietro" ed è un indirizzo vero (si può
+        // ricaricare o condividere). `:id` ≈ `/raids/:id` in react-router.
+        routes: <RouteBase>[
+          GoRoute(
+            path: ':id',
+            builder: (BuildContext context, GoRouterState state) =>
+                RaidDetailScreen(raidId: state.pathParameters['id']!),
+          ),
+        ],
       ),
     ],
   );
