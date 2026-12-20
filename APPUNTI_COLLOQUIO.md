@@ -551,7 +551,7 @@
 **Cosa abbiamo fatto**
 - **Icone degli oggetti** (`ItemIcon`): quadrato con bordo del colore della qualità (viola per gli epici…) e un alone leggero, caricato da `wow.zamimg.com`, lo stesso CDN che usano il sito React e il bot Discord. Compare nel selettore del loot, nel pannello "Il tuo loot" e nell'elenco delle prenotazioni.
 - **Tooltip in stile gioco** (`GameTooltip` + `ItemTooltip`): al passaggio del mouse (sul touch, pressione lunga) compare la scheda dell'oggetto: nome nel colore della qualità, item level in oro, statistiche, bonus "Equip" in verde, pezzi del set in grigio, probabilità di drop.
-- **Dati**: `loot.json` ora tiene icona, item level, drop e le righe del tooltip, prese dal `raids.json` del frontend React (le avevo scartate al passo 6). Il file passa da 55 a 371 KB; i conteggi per raid restano uguali a quelli del backend e `check_loot_data.dart` controlla che ogni oggetto abbia icona e tooltip.
+- **Dati**: `loot.json` ora tiene icona, item level, drop e le righe del tooltip, prese dal `raids.json` del frontend React (le avevo scartate al passo 7). Il file passa da 55 a 371 KB; i conteggi per raid restano uguali a quelli del backend e `check_loot_data.dart` controlla che ogni oggetto abbia icona e tooltip.
 - **Grafica**: le card cliccabili si sollevano di 3 px col mouse sopra (`AnimatedContainer`); da 900 px l'elenco dei raid e il dettaglio passano a **due colonne** (dati e azioni a sinistra, roster a destra).
 - Provato in un vero Chrome con un backend finto (icone, tooltip e colonne): 198 test.
 
@@ -578,7 +578,7 @@
 
 **Domande possibili**
 - *"Come hai fatto i tooltip degli oggetti?"* → Il widget `Tooltip` di Material, con un widget mio come contenuto. I dati (statistiche, righe colorate) arrivano dal progetto React e sono inclusi nell'app. Col mouse compare al passaggio, sul telefono con la pressione lunga.
-- *"Perché i dati sono nell'app e non si chiedono a Wowhead?"* → Il backend accetta solo id; Wowhead non ha un'API pubblica stabile per i tooltip e un'app che dipende da uno script di terzi si rompe quando cambia. Costo: 371 KB in più nel bundle (circa 60 KB compressi), una volta sola.
+- *"Perché i dati sono nell'app e non si chiedono a Wowhead?"* → Il backend accetta solo id, e i dati che servono (statistiche, righe del tooltip) li avevo già nel progetto React. Chiederli a un servizio di terzi a ogni apertura aggiunge una dipendenza e una richiesta per oggetto. Costo: 371 KB in più nel bundle (circa 44 KB compressi), scaricati una volta sola. Contro: se gli oggetti cambiano, va rigenerato il file.
 - *"Come hai deciso la grafica?"* → Ho cercato le tendenze e i template, e ho scelto di non importarne: nessuno era adatto e mi sarebbe costato coerenza e dipendenze. Ho aggiunto solo ciò che serviva: profondità al passaggio del mouse, colori di qualità, layout largo.
 - *"Come testi un hover?"* → Il test crea un mouse finto (`createGesture(kind: mouse)`), lo sposta sopra il testo, lascia passare 400 ms e controlla che il tooltip sia comparso; poi lo sposta via e controlla che sia sparito.
 
