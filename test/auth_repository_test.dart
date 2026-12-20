@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -43,6 +45,118 @@ void main() {
       expect(uri.queryParameters, {'return': 'http://localhost:5000'});
     },
   );
+
+  test(
+    'fetchBnetCharacters invia il ticket in POST e legge i personaggi',
+    () async {
+      late http.Request richiesta;
+      final repository = repositoryWith((http.Request request) async {
+        richiesta = request;
+        return http.Response(
+          '{"battletag":"Mattia#1234","available":true,"characters":['
+          '{"name":"Thrall","realm":"Pyrewood","classId":"shaman",'
+          '"specId":null,"level":60}]}',
+          200,
+        );
+      });
+
+      final risultato = await repository.fetchBnetCharacters('t1');
+
+      expect(richiesta.method, 'POST');
+      expect(richiesta.url.path, '/api/auth/bnet/characters');
+      expect(jsonDecode(richiesta.body), {'ticket': 't1'});
+      expect(risultato.battletag, 'Mattia#1234');
+      expect(risultato.available, isTrue);
+      expect(risultato.characters.single.name, 'Thrall');
+      expect(risultato.characters.single.classId, 'shaman');
+      expect(risultato.characters.single.level, 60);
+    },
+  );
+
+  test('fetchBnetCharacters: lista vuota e available=false', () async {
+    final repository = repositoryWith(
+      (_) async => http.Response(
+        '{"battletag":"A#1","available":false,"characters":[]}',
+        200,
+      ),
+    );
+
+    final risultato = await repository.fetchBnetCharacters('t1');
+
+    expect(risultato.available, isFalse);
+    expect(risultato.characters, isEmpty);
+  });
+
+  test(
+    'completeBnetLogin invia i dati scelti e restituisce il token',
+    () async {
+      late http.Request richiesta;
+      final repository = repositoryWith((http.Request request) async {
+        richiesta = request;
+        return http.Response('{"accessToken":"jwt-nuovo","user":{}}', 201);
+      });
+
+      final token = await repository.completeBnetLogin(
+        ticket: 't1',
+        name: 'Jaina',
+        classId: 'mage',
+        specId: 'arcane',
+      );
+
+      expect(token, 'jwt-nuovo');
+      expect(richiesta.method, 'POST');
+      expect(richiesta.url.path, '/api/auth/bnet/complete');
+      expect(richiesta.headers['Content-Type'], contains('application/json'));
+      expect(jsonDecode(richiesta.body), {
+        'ticket': 't1',
+        'name': 'Jaina',
+        'classId': 'mage',
+        'specId': 'arcane',
+      });
+    },
+  );
+
+  test(
+    'completeBnetLogin: il messaggio del backend arriva all\'utente',
+    () async {
+      final repository = repositoryWith(
+        (_) async => http.Response(
+          '{"message":"Il nome Jaina è già in uso da un altro personaggio"}',
+          409,
+        ),
+      );
+
+      await expectLater(
+        repository.completeBnetLogin(
+          ticket: 't1',
+          name: 'Jaina',
+          classId: 'mage',
+          specId: 'arcane',
+        ),
+        throwsA(
+          isA<ApiException>()
+              .having((e) => e.statusCode, 'statusCode', 409)
+              .having((e) => e.message, 'message', contains('già in uso')),
+        ),
+      );
+    },
+  );
+
+  test('completeBnetLogin: una risposta senza token è un errore', () async {
+    final repository = repositoryWith(
+      (_) async => http.Response('{"user":{}}', 201),
+    );
+
+    await expectLater(
+      repository.completeBnetLogin(
+        ticket: 't1',
+        name: 'Jaina',
+        classId: 'mage',
+        specId: 'arcane',
+      ),
+      throwsA(isA<ApiException>()),
+    );
+  });
 
   test('enabled=false oppure assente vale false', () async {
     final spento = repositoryWith(

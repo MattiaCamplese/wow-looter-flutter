@@ -1,4 +1,5 @@
 import '../../../core/api_client.dart';
+import '../domain/bnet_character.dart';
 
 /// Le chiamate del backend legate all'autenticazione.
 /// È l'unico punto che conosce gli URL: le schermate chiedono "cosa",
@@ -25,5 +26,43 @@ class AuthRepository {
       '/api/auth/bnet/status',
     );
     return json['enabled'] == true;
+  }
+
+  /// I personaggi dell'account Battle.net, dal ticket del primo accesso
+  /// (`POST /api/auth/bnet/characters`, sola lettura: il POST serve solo a
+  /// non mettere il ticket nell'indirizzo). Con un ticket scaduto il backend
+  /// risponde 401 "Sessione Battle.net scaduta".
+  Future<BnetCharacters> fetchBnetCharacters(String ticket) async {
+    final Map<String, dynamic> json = await _api.postJson(
+      '/api/auth/bnet/characters',
+      <String, Object?>{'ticket': ticket},
+    );
+    return BnetCharacters.fromJson(json);
+  }
+
+  /// Completa il primo accesso (`POST /api/auth/bnet/complete`): **crea il
+  /// personaggio** sul sito, o collega quello che esiste già con quel nome, e
+  /// restituisce il token d'accesso. Errori comuni: 409 se il nome è di un
+  /// altro account, 400 se la classe o la spec non sono valide.
+  Future<String> completeBnetLogin({
+    required String ticket,
+    required String name,
+    required String classId,
+    required String specId,
+  }) async {
+    final Map<String, dynamic> json = await _api.postJson(
+      '/api/auth/bnet/complete',
+      <String, Object?>{
+        'ticket': ticket,
+        'name': name,
+        'classId': classId,
+        'specId': specId,
+      },
+    );
+    final Object? token = json['accessToken'];
+    if (token is! String || token.isEmpty) {
+      throw const ApiException('Risposta del server non valida');
+    }
+    return token;
   }
 }

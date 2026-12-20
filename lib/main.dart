@@ -5,8 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app/app.dart';
 import 'core/providers.dart';
-import 'features/auth/application/session_controller.dart';
-import 'features/auth/domain/bnet_callback.dart';
+import 'features/auth/application/pending_bnet_callback.dart';
 
 Future<void> main() async {
   // Serve prima di qualsiasi `await` che usa i plugin della piattaforma.
@@ -25,12 +24,10 @@ Future<void> main() async {
     overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
   );
 
-  // Se arriviamo da Battle.net con un token, apro la sessione subito.
+  // Se arriviamo da Battle.net: con un token apro subito la sessione, con un
+  // ticket o un errore li metto in sospeso per la schermata di ritorno.
   // `Uri.base` = l'indirizzo con cui il browser ha caricato la pagina.
-  final String? token = bnetTokenFrom(Uri.base);
-  if (token != null) {
-    container.read(sessionProvider.notifier).signIn(token);
-  }
+  applyBnetCallback(container, Uri.base);
 
   runApp(
     UncontrolledProviderScope(

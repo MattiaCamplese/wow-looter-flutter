@@ -35,7 +35,20 @@ class ApiClient {
   }
 
   /// GET su [path] (es. `/api/health`); restituisce il JSON come mappa.
-  Future<Map<String, dynamic>> getJson(String path) async {
+  Future<Map<String, dynamic>> getJson(String path) => _send(path);
+
+  /// POST su [path] con [body] codificato in JSON; restituisce il JSON.
+  Future<Map<String, dynamic>> postJson(
+    String path,
+    Map<String, Object?> body,
+  ) => _send(path, body: body);
+
+  /// Invia la richiesta (GET se manca [body], POST altrimenti) e traduce
+  /// ogni problema in un `ApiException`.
+  Future<Map<String, dynamic>> _send(
+    String path, {
+    Map<String, Object?>? body,
+  }) async {
     if (_baseUrl.isEmpty) {
       throw const ApiException(
         'URL del backend non configurato: avvia con --dart-define=API_URL=...',
@@ -44,14 +57,20 @@ class ApiClient {
 
     final http.Response response;
     try {
-      response = await _client.get(uri(path));
+      response = body == null
+          ? await _client.get(uri(path))
+          : await _client.post(
+              uri(path),
+              headers: <String, String>{'Content-Type': 'application/json'},
+              body: jsonEncode(body),
+            );
     } on http.ClientException catch (error) {
       throw ApiException('Backend non raggiungibile: ${error.message}');
     }
 
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw ApiException(
-        'Errore del server (${response.statusCode})',
+        _errorMessage(response),
         statusCode: response.statusCode,
       );
     }
@@ -68,5 +87,19 @@ class ApiClient {
       throw const ApiException('Risposta del server non valida');
     }
     return decoded;
+  }
+
+  /// Il backend risponde agli errori con `{ "message": "..." }` (es. "Il nome
+  /// è già in uso"): se c'è lo mostro, altrimenti un messaggio generico.
+  String _errorMessage(http.Response response) {
+    try {
+      final Object? decoded = jsonDecode(response.body);
+      if (decoded is Map<String, dynamic> && decoded['message'] is String) {
+        return decoded['message'] as String;
+      }
+    } on FormatException {
+      // Corpo non JSON: si usa il messaggio generico qui sotto.
+    }
+    return 'Errore del server (${response.statusCode})';
   }
 }

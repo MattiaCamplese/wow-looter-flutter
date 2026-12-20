@@ -229,3 +229,42 @@
 - *"Cosa succede se qualcuno apre `/auth/bnet#token=falso`?"* → La sessione si apre con quel token, ma il backend rifiuta le chiamate con una 401. Nessun dato esce perché il controllo è sul server: la guardia del router serve all'esperienza d'uso, non alla sicurezza.
 
 **Verifica manuale (da fare con l'utente)**: F5 → "Accedi con Battle.net" → login su Blizzard → si torna sull'app e si arriva ai raid; ricaricando la pagina si resta dentro.
+
+### Passo 4b-3: primo accesso con il ticket (2026-12-20)
+
+**Cosa abbiamo fatto**
+- Il ritorno da Battle.net ora ha tre esiti, modellati con una `sealed class`: `BnetToken` (account già collegato: si entra), `BnetTicket` (primo accesso) e `BnetFailure` (errore o accesso annullato).
+- Per il ticket: `POST /api/auth/bnet/characters` elenca i personaggi dell'account. Se Blizzard non ne dà (`available: false`), si inserisce nome, classe e spec a mano. `POST /api/auth/bnet/complete` **crea il personaggio sul sito** e restituisce il token.
+- Nuova schermata `/auth/bnet`: lista dei personaggi (con un solo personaggio è già scelto), menu della spec, errori del backend mostrati così come sono ("il nome è già in uso"), "Annulla" e "Torna al login".
+- `ApiClient` ora fa anche `POST` e mostra il `message` che il backend manda negli errori.
+- `wow_classes.dart`: le 9 classi di Classic con nomi italiani e ruoli (tank/healer/dps). Un test le confronta con quelle del backend.
+- 46 test, tutti con un backend finto: nessuna scrittura sulla produzione.
+
+**Equivalenti React/TS**
+
+| Dart / Flutter | React / TS |
+|---|---|
+| `sealed class BnetCallback` + `switch` esaustivo | unione discriminata `{kind: 'token'} \| {kind: 'ticket'} \| …` con `switch` e `never` |
+| `ConsumerStatefulWidget` + `setState` | componente con `useState` (stato locale) |
+| `TextEditingController` + `dispose()` | input controllato, con il cleanup in `useEffect` |
+| `FutureProvider.family<T, String>` | `useQuery({ queryKey: ['characters', ticket] })` |
+| `onPressed: null` | `disabled` |
+| `DropdownMenu` con `key: ValueKey(...)` | `<select>` con `key={classId}` per azzerarlo |
+| `fromJson(Map<String, dynamic>)` | parser a mano o schema Zod |
+| `unicode: true` e `\p{L}` in `RegExp` | flag `u` e `\p{L}` in JS |
+
+**Concetti nuovi**
+- **`sealed class` + `switch` esaustivo**: il compilatore sa quali sono tutti i casi. Se aggiungo un caso a `BnetCallback` e non lo gestisco, non compila. In TS serve un trucco (`const _: never = x`).
+- **Stato locale e stato condiviso**: cosa ho selezionato nella lista serve solo a questa schermata (`setState`); la sessione serve a tutta l'app (Riverpod).
+- **`dispose()`**: i controller si chiudono a mano. Dimenticarlo causa perdite di memoria; è il motivo per cui in Flutter i widget con stato locale hanno un ciclo di vita esplicito.
+- **Pattern in `if` e `switch`**: `if (wowClassById(c.classId) case final WowClass wowClass)` assegna e controlla in un colpo. In TS sarebbe un `const x = f(); if (x) …`.
+- **Record**: `({BnetCharacter character, WowClass wowClass})` è una tupla con nomi, senza dover scrivere una classe. ≈ un oggetto letterale tipizzato.
+- **`family`**: un provider per ogni valore del parametro, ognuno con la sua cache.
+
+**Domande possibili**
+- *"Perché il ticket e non il token?"* → Se l'account Battle.net non è ancora legato a un personaggio, il backend non sa chi sei: dà un ticket firmato (15 minuti) che dice "questo è l'account Battle.net 123, con questi personaggi". Solo dopo la scelta crea il personaggio e dà il token. Il ticket non permette di fare altro.
+- *"Come ti difendi se Blizzard non restituisce personaggi?"* → Ho gestito entrambi i casi dichiarati dal backend (`available`). Senza lista, nome e classe si inseriscono a mano e il backend valida lunghezza, lettere, classe e spec. Il client valida solo per la comodità dell'utente: la regola vera sta sul server.
+- *"Come eviti che le classi del client e del backend non coincidano?"* → Un test confronta gli id con una copia di `CLASS_SPECS` del backend. Se uno cambia, il test segnala la differenza prima che un utente veda "Classe o spec non valida". In un progetto più grande si genererebbe il client da una specifica OpenAPI.
+- *"Come hai testato una scrittura sulla produzione?"* → Non l'ho fatto: i test usano un backend finto che registra il corpo inviato a `complete`, e controllano che sia esattamente ciò che l'utente ha scelto. L'unica chiamata reale è stata una POST con un ticket inventato, che il backend rifiuta con 401 senza scrivere.
+
+**Limiti noti**: il ticket resta nell'indirizzo finché non si completa o si annulla. Per questo ha una scadenza di 15 minuti e non dà altri permessi. Un token scaduto non fa uscire in automatico (serve gestire il 401).
