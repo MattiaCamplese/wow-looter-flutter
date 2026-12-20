@@ -1,0 +1,40 @@
+# WoW Looter: app Flutter per un colloquio tecnico
+
+## Contesto
+- Progetto da presentare a un colloquio tecnico.
+- L'utente conosce React + TypeScript. Di Flutter/Dart ha solo letto le differenze con React/TS e non ha mai scritto Dart.
+- Gli obiettivi sono due: (1) un'app funzionante e pulita da mostrare; (2) l'utente deve capire ogni scelta abbastanza da spiegarla e difenderla al colloquio. Il secondo conta quanto il primo.
+
+## Come lavorare
+- Rispondi in italiano.
+- Procedi a passi piccoli. Prima di scrivere codice, spiega in 2-4 righe cosa stiamo per fare e perché.
+- Per ogni concetto Flutter/Dart nuovo, indica l'equivalente in React/TS, oppure di' chiaramente che non ce n'è uno e cosa cambia (la tabella di partenza è in `APPUNTI_COLLOQUIO.md`).
+- Dopo ogni passo significativo aggiorna `APPUNTI_COLLOQUIO.md` con cosa abbiamo fatto, perché e 1-2 domande che un intervistatore potrebbe fare, con una risposta breve.
+- Scrivi codice Dart idiomatico (Effective Dart, `flutter analyze` senza warning), senza over-engineering: l'utente deve riuscire a spiegare ogni file.
+- Fai commit piccoli con messaggi chiari: la cronologia git fa parte della presentazione.
+
+## Stato dell'ambiente (verificato il 2026-12-20)
+- Flutter 3.50.3 (stable) / Dart 3.14.3, clonato con git in `C:\Users\Matti\develop\flutter`; `bin` aggiunto al PATH utente.
+- Estensioni VS Code: `Dart-Code.dart-code` e `Dart-Code.flutter`.
+- `flutter doctor`: Chrome ok, Visual Studio Build Tools 2026 ok (anche Windows desktop funziona). Android assente, non serve.
+- Target della demo: web in Chrome. Il login Battle.net torna a un URL `http://localhost:<porta>`, quindi il web è il target naturale.
+
+## L'app: WoW Looter (idea confermata il 2026-12-20)
+- **Client Flutter del backend esistente** `MattiaCamplese/wow-looter` (copia locale in `C:\Users\Matti\Desktop\Wow Looter\wow-looter`): Hono + Drizzle + Neon (Postgres), deploy su Vercel. Lì ci sono anche un frontend React e un bot Discord. Le API sono documentate in `backend/README.md` di quel repo.
+- Versione del gioco: **WoW Classic**, come il backend (raid, oggetti e classi Classic).
+- Funzioni, in quest'ordine:
+  1. login Battle.net + scelta del personaggio;
+  2. lista dei raid + dettaglio con il roster per ruolo;
+  3. iscrizione con ruolo/spec e disponibilità;
+  4. prenotazione loot (soft reserve; serve l'iscrizione accettata);
+  5. staff: creare un raid;
+  6. staff: gestire il roster (accetta/rifiuta) e le presenze.
+- Backend usato in sviluppo: **produzione**, `https://wow-looter-backend.vercel.app` (scelta dell'utente). Le scritture sono reali e compaiono sulle bacheche Discord della gilda: **chiedere conferma prima di ogni scrittura** fatta da Claude (iscrizioni, raid di prova, presenze).
+- Autenticazione: il client non contiene **nessun segreto** Blizzard. Il flusso OAuth avviene sul backend (`GET /api/auth/bnet/login?return=<origine>`), che rimanda a `<origine>/auth/bnet#token=…` (account già collegato) oppure `#ticket=…` (primo accesso: scelta del personaggio). L'API usa un token Bearer.
+- CORS: il backend accetta qualsiasi `http://localhost:<porta>`, quindi non serve modificarlo.
+- URL del backend passato con `--dart-define=API_URL=...`, non scritto nel codice.
+- Cose da mostrare al colloquio: struttura feature-first, gestione dello stato, HTTP + parsing JSON, navigazione, stati di loading/errore, test (unit + widget, con un repository finto), UI responsive.
+
+## Comandi
+- `flutter doctor -v`: controlla l'SDK e le toolchain.
+- `flutter run -d chrome --web-port 5000 --dart-define=API_URL=https://wow-looter-backend.vercel.app`: avvia l'app in Chrome (comando previsto, da confermare quando c'è il progetto).
