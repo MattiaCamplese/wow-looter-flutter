@@ -8,6 +8,16 @@ class AuthRepository {
 
   final ApiClient _api;
 
+  /// Indirizzo da aprire nel browser per iniziare il login: il backend manda
+  /// l'utente su Blizzard e poi lo riporta a [returnTo] (l'origine dell'app,
+  /// es. `http://localhost:5000`) con il token nel frammento.
+  /// Il backend accetta solo origini fidate (localhost o `FRONTEND_URL`).
+  Uri bnetLoginUri({required String returnTo}) {
+    return _api.uri('/api/auth/bnet/login', <String, String>{
+      'return': returnTo,
+    });
+  }
+
   /// Il login Battle.net è attivo sul backend? (`GET /api/auth/bnet/status`,
   /// sola lettura, risposta `{ "enabled": true }`).
   Future<bool> isBattleNetEnabled() async {

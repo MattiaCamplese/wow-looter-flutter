@@ -29,6 +29,21 @@ void main() {
     expect(chiamato.toString(), 'https://backend.test/api/auth/bnet/status');
   });
 
+  test(
+    'bnetLoginUri punta al login del backend e porta l\'origine di ritorno',
+    () {
+      final repository = repositoryWith((_) async => http.Response('{}', 200));
+
+      final Uri uri = repository.bnetLoginUri(
+        returnTo: 'http://localhost:5000',
+      );
+
+      expect(uri.origin, 'https://backend.test');
+      expect(uri.path, '/api/auth/bnet/login');
+      expect(uri.queryParameters, {'return': 'http://localhost:5000'});
+    },
+  );
+
   test('enabled=false oppure assente vale false', () async {
     final spento = repositoryWith(
       (_) async => http.Response('{"enabled": false}', 200),

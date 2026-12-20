@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/auth/application/session_controller.dart';
+import '../features/auth/domain/bnet_callback.dart';
 import '../features/auth/presentation/login_screen.dart';
 import '../features/raids/presentation/raids_screen.dart';
 
@@ -10,6 +11,7 @@ import '../features/raids/presentation/raids_screen.dart';
 abstract final class AppRoutes {
   static const login = '/login';
   static const raids = '/raids';
+  static const bnetCallback = bnetCallbackPath;
 }
 
 /// Il router come provider: Riverpod lo crea una volta sola e lo tiene.
@@ -38,6 +40,14 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
         path: AppRoutes.login,
         builder: (BuildContext context, GoRouterState state) =>
             const LoginScreen(),
+      ),
+      // Pagina di ritorno da Battle.net: main() ha già letto il token e aperto
+      // la sessione, quindi qui basta andare avanti. Se la sessione non c'è
+      // (ticket, errore) la guardia qui sopra rimanda al login.
+      GoRoute(
+        path: AppRoutes.bnetCallback,
+        redirect: (BuildContext context, GoRouterState state) =>
+            AppRoutes.raids,
       ),
       GoRoute(
         path: AppRoutes.raids,

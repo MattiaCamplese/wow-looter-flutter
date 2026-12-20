@@ -2,12 +2,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/api_client.dart';
+import '../../../core/providers.dart';
 import '../application/bnet_status_provider.dart';
-import '../application/session_controller.dart';
 
 /// Schermata di accesso. Chiede al backend se il login Battle.net è attivo
 /// e mostra i tre stati: caricamento, errore (con "Riprova"), pronto.
-/// Il pulsante apre ancora una sessione finta: il vero login arriva dopo.
+/// Il pulsante porta il browser al login Battle.net.
 class LoginScreen extends ConsumerWidget {
   const LoginScreen({super.key});
 
@@ -66,10 +66,14 @@ class LoginScreen extends ConsumerWidget {
                   data: (bool enabled) => enabled
                       ? FilledButton(
                           // `ref.read` = azione ora, senza ascoltare i cambi.
-                          // La navigazione la decide il router.
-                          onPressed: () => ref
-                              .read(sessionProvider.notifier)
-                              .signIn('token-finto'),
+                          // Il browser lascia l'app per Battle.net e al ritorno
+                          // `main()` apre la sessione: qui non c'è altro.
+                          onPressed: () {
+                            final Uri loginUri = ref
+                                .read(authRepositoryProvider)
+                                .bnetLoginUri(returnTo: Uri.base.origin);
+                            ref.read(urlOpenerProvider)(loginUri);
+                          },
                           child: const Text('Accedi con Battle.net'),
                         )
                       : const Text(

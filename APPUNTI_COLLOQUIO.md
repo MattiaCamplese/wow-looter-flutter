@@ -190,3 +190,42 @@
 - *"Come gestisci gli errori di rete?"* → Il client li traduce tutti in una sola `ApiException` (rete assente, status non 2xx, JSON non valido). La schermata mostra il messaggio e offre "Riprova"; non c'è un `try/catch` sparso nell'interfaccia.
 - *"Come passi la configurazione senza committarla?"* → Con `--dart-define` a compile-time. Un URL non è un segreto, ma il meccanismo è lo stesso che servirebbe per una chiave. Per questo l'app non contiene nessun segreto Blizzard: lo scambio OAuth lo fa il backend.
 - *"Come hai verificato che funziona davvero?"* → Con test sul client finto, che coprono successo, 500, JSON rotto, rete assente e URL mancante, e con una chiamata reale in sola lettura alla produzione, per controllare il formato vero della risposta.
+
+### Passo 4b-2: login Battle.net, caso del token (2026-12-20)
+
+**Cosa abbiamo fatto**
+- Il pulsante ora manda il browser a `GET <backend>/api/auth/bnet/login?return=<origine dell'app>`. Il backend porta l'utente su Blizzard e poi lo riporta a `<origine>/auth/bnet#token=<jwt>`.
+- `main()` legge l'indirizzo di avvio (`Uri.base`), estrae il token con `bnetTokenFrom` e apre la sessione. Poi il router, sulla rotta `/auth/bnet`, rimanda a `/raids`: l'indirizzo cambia e il token sparisce dalla barra.
+- Il token è salvato nel browser (`shared_preferences`), quindi un ricaricamento non riporta al login.
+- Indirizzi puliti con `usePathUrlStrategy()`: `/raids` invece di `/#/raids`.
+- Fuori da questo passo: `#ticket=…` (primo accesso, scelta del personaggio) e `#error=…`. Oggi finiscono sul login senza messaggio.
+- Test: 24 in tutto (nuovi: lettura del token, salvataggio e ripristino, indirizzo di login, rotta di ritorno). In più la compilazione per il web e la risposta del server su `/auth/bnet`.
+
+**Equivalenti React/TS**
+
+| Dart / Flutter | React / TS |
+|---|---|
+| `usePathUrlStrategy()` | `BrowserRouter` invece di `HashRouter` |
+| `Uri.base` | `window.location` / `new URL(location.href)` |
+| `uri.fragment` + `Uri.splitQueryString` | `new URLSearchParams(location.hash.slice(1))` |
+| `SharedPreferences` | `localStorage` (async in Flutter) |
+| `launchUrl(uri, webOnlyWindowName: '_self')` | `window.location.assign(url)` |
+| `ProviderContainer` creato in `main()` + `UncontrolledProviderScope` | creare lo store prima di `createRoot().render()` |
+| `overrideWithValue` per l'archivio | passare lo storage come dipendenza, finto nei test |
+| rotta con `redirect:` e senza `builder` | `<Route element={<Navigate to="/raids" replace />} />` |
+
+**Concetti nuovi**
+- **Il token sta nel frammento (`#`)**, non nella query (`?`). Il browser non invia il frammento al server, quindi non finisce nei log. È il motivo per cui il backend lo mette lì, e per cui un token in `?token=` per me non vale (c'è un test).
+- **Perché gli URL puliti**: con il cancelletto di default, Flutter interpreterebbe `#token=…` come una rotta. Con `usePathUrlStrategy` il `#` resta libero.
+- **Inizializzazione asincrona**: aprire `SharedPreferences` è asincrono, ma i provider sono sincroni. `main()` lo apre prima di `runApp` e lo passa con un `override`: il resto del codice lo legge senza `await`.
+- **`unawaited(...)`**: scrittura su disco lanciata senza aspettarla. Lo stato in memoria è già aggiornato, l'interfaccia non deve attendere.
+- **Un'azione che esce dall'app**: il login non è una chiamata `fetch` ma una navigazione completa fuori e dentro l'app. Per questo la sessione si apre in `main()` al riavvio e non in un `onPressed`.
+- **Provider come punto di sostituzione**: `urlOpenerProvider` nasconde `launchUrl`, così i test registrano l'indirizzo invece di aprirlo.
+
+**Domande possibili**
+- *"Dove tieni il token e quali sono i rischi?"* → In `localStorage` (via `shared_preferences`). Il rischio è lo XSS: uno script iniettato nella pagina può leggerlo. Un cookie `httpOnly` lo eviterebbe, ma richiederebbe che sia il backend a impostarlo, e oggi il backend usa token Bearer. Il token scade e non contiene segreti Blizzard. Come miglioramento: logout automatico su una risposta 401.
+- *"Perché non usi il pacchetto Blizzard o OAuth nel client?"* → Lo scambio del codice richiede il client secret, che in un'app web finirebbe nel bundle. Lo fa il backend (pattern *backend for frontend*) e all'app torna solo il suo token.
+- *"Come hai testato un flusso che passa da un sito esterno?"* → Ho diviso il problema: test unitari per la lettura del token (con indirizzi di esempio), test del widget che controllano quale indirizzo si apre, e un test della sessione che riparte da un token salvato. La parte su Blizzard non si automatizza: la provo a mano.
+- *"Cosa succede se qualcuno apre `/auth/bnet#token=falso`?"* → La sessione si apre con quel token, ma il backend rifiuta le chiamate con una 401. Nessun dato esce perché il controllo è sul server: la guardia del router serve all'esperienza d'uso, non alla sicurezza.
+
+**Verifica manuale (da fare con l'utente)**: F5 → "Accedi con Battle.net" → login su Blizzard → si torna sull'app e si arriva ai raid; ricaricando la pagina si resta dentro.

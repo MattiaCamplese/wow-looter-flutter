@@ -27,6 +27,13 @@ class ApiClient {
   final http.Client _client;
   final String _baseUrl;
 
+  /// Indirizzo completo di [path] sul backend, con eventuali parametri.
+  /// Serve anche a chi deve aprire un URL nel browser invece di chiamarlo.
+  Uri uri(String path, [Map<String, String>? queryParameters]) {
+    return Uri.parse('$_baseUrl$path')
+        .replace(queryParameters: queryParameters);
+  }
+
   /// GET su [path] (es. `/api/health`); restituisce il JSON come mappa.
   Future<Map<String, dynamic>> getJson(String path) async {
     if (_baseUrl.isEmpty) {
@@ -37,7 +44,7 @@ class ApiClient {
 
     final http.Response response;
     try {
-      response = await _client.get(Uri.parse('$_baseUrl$path'));
+      response = await _client.get(uri(path));
     } on http.ClientException catch (error) {
       throw ApiException('Backend non raggiungibile: ${error.message}');
     }
