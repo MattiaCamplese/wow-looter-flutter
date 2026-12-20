@@ -18,7 +18,8 @@
 - Estensioni VS Code: `Dart-Code.dart-code` e `Dart-Code.flutter`.
 - `flutter doctor`: Chrome ok, Visual Studio Build Tools 2026 ok (anche Windows desktop funziona). Android assente, non serve.
 - Target della demo: web in Chrome. Il login Battle.net torna a un URL `http://localhost:<porta>`, quindi il web è il target naturale.
-- **Smart App Control di Windows è attivo** e blocca `flutter_tester.exe` (non firmato), quindi `flutter test` fallisce in locale. Anche `flutter test --platform chrome` va in timeout. Decisione dell'utente in sospeso.
+- **Smart App Control di Windows è attivo** e blocca `flutter_tester.exe` (non firmato), quindi `flutter test` semplice fallisce in locale. I test si lanciano nel browser con `flutter test --platform chrome`.
+- **Patch locale all'SDK (fuori dal repo)**: `flutter test --platform chrome` andava in timeout perché `_localCanvasKitHandler` in `C:\Users\Matti\develop\flutter\packages\flutter_tools\lib\src\test\flutter_web_platform.dart` usava `path.fromUri(request.url)`, che su Windows restituisce `canvaskit\...` (backslash): il controllo `startsWith('canvaskit/')` falliva sempre e il server di test rispondeva 404 per CanvasKit. Fix: `final String fullPath = request.url.path;`. La modifica è nel clone git dell'SDK (`git -C C:\Users\Matti\develop\flutter diff`). Un `flutter upgrade` si rifiuta di procedere con file modificati: prima `git stash`, poi `flutter upgrade`, poi ricontrollare se il bug è stato corretto a monte, altrimenti `git stash pop`. Dopo ogni modifica al tool si ricompila cancellando `bin\cache\flutter_tools.stamp`.
 - Material si importa da `package:material_ui/material_ui.dart`: `package:flutter/material.dart` è deprecato dalla 3.47.
 - Se `flutter` non è nel PATH della shell di Claude, anteporre `$env:Path = "C:\Users\Matti\develop\flutter\bin;$env:Path"`.
 
@@ -41,6 +42,6 @@
 ## Comandi
 - `flutter doctor -v`: controlla l'SDK e le toolchain.
 - `flutter analyze`: lint + controllo dei tipi (≈ ESLint + `tsc --noEmit`).
-- `flutter test`: unit e widget test (oggi bloccato da Smart App Control, vedi sopra).
+- `flutter test --platform chrome`: unit e widget test, eseguiti in Chrome headless (~20 s). Il semplice `flutter test` è bloccato da Smart App Control, vedi sopra.
 - `flutter run -d web-server --web-port 5000`: serve l'app su http://localhost:5000 senza aprire Chrome.
 - `flutter run -d chrome --web-port 5000 --dart-define=API_URL=https://wow-looter-backend.vercel.app`: avvia l'app in Chrome (comando previsto, da confermare quando c'è il progetto).

@@ -56,7 +56,7 @@
 **Cosa abbiamo fatto**
 - `flutter create --project-name wow_looter --platforms web .`: lo scheletro del progetto, solo per il web. Windows si aggiunge in seguito con `flutter create --platforms windows .`.
 - `flutter analyze`: nessun problema.
-- `flutter test`: **bloccato da Windows** (vedi "Problema aperto" più sotto).
+- `flutter test`: **bloccato da Windows**. Con `flutter test --platform chrome` passa, dopo una correzione all'SDK (vedi "Problema dei test" più sotto).
 
 **I file, con l'equivalente React/TS**
 
@@ -77,10 +77,16 @@
 - `mainAxisAlignment: .center`: è una **dot shorthand** (Dart 3.10+): il tipo `MainAxisAlignment` si ricava dal parametro, quindi basta scrivere `.center`. In TS il caso più vicino è un union di stringhe (`'center'`), ma qui resta un valore tipizzato.
 - `import 'package:material_ui/material_ui.dart'`: dalla 3.47 Material è un **pacchetto separato** da pub.dev, e `package:flutter/material.dart` è deprecato. Quasi tutti i tutorial usano ancora il vecchio import.
 
-**Problema aperto: i test**
-- Smart App Control (Windows 11) è attivo e blocca `flutter_tester.exe`, che non è firmato. È il motore che esegue i test fuori dal browser. Smart App Control non permette eccezioni per singoli file.
-- Anche `flutter test --platform chrome` non parte: va in timeout dopo 3 minuti.
+**Problema dei test, risolto**
+- Smart App Control (Windows 11) è attivo e blocca `flutter_tester.exe`, che non è firmato. È il motore che esegue i test fuori dal browser. Smart App Control non permette eccezioni per singoli file, e noi non l'abbiamo disattivato.
+- Alternativa: `flutter test --platform chrome` esegue gli stessi test dentro Chrome. Andava in timeout dopo 3 minuti.
+- **Causa**: il browser chiedeva `/canvaskit/chromium/canvaskit.js` (il motore grafico di Flutter per il web) e il server dei test rispondeva 404. Nel codice dello strumento `flutter` il controllo sul percorso era `path.fromUri(url).startsWith('canvaskit/')`. Su Windows `fromUri` usa i backslash (`canvaskit\chromium\...`), quindi il controllo falliva sempre. Su Linux e Mac funziona, per questo non lo si vede in CI.
+- **Come l'ho trovata**: ho agganciato Chrome con il suo protocollo di debug (CDP) e ho letto gli errori. Il messaggio era `Failed to fetch dynamically imported module .../canvaskit.js`, con due 404. Con una prova in Dart ho poi confermato il comportamento di `fromUri` sul percorso.
+- **Correzione**: una riga nel clone git dell'SDK, `request.url.path` al posto di `path.fromUri(request.url)`. Si trova fuori dal repo del progetto e un `flutter upgrade` la rifiuterebbe: la procedura è in `CLAUDE.md`.
+- **Attenzione**: è una modifica locale a uno strumento di terzi. Sulla macchina di un altro, o su GitHub Actions (Linux), non serve.
 
 **Domande possibili**
 - *"Perché nel widget test c'è `await tester.pump()` dopo il tap?"* → Nei test Flutter non disegna da solo i frame: `pump()` ne esegue uno, e così `build()` riflette il nuovo stato. Rispetto a React Testing Library il controllo sul tempo è più esplicito.
 - *"Che differenza c'è fra `final` e `const`?"* → `final` = assegnato una volta sola, anche a runtime (≈ `const` di JS). `const` = valore noto già a compile-time, e le istanze uguali vengono condivise.
+- *"Dove eseguono i widget test?"* → Di solito su una VM Dart senza finestra (`flutter_tester`), veloce e senza browser. Con `--platform chrome` girano invece nel browser, con il motore grafico vero del web: è più lento, e per i test di logica e di widget il risultato è lo stesso. Per i test che confrontano immagini (golden) la differenza conta.
+- *"Hai mai trovato un bug in uno strumento che usavi?"* → Sì, questo: il test runner in Chrome su Windows. Ho letto la console del browser tramite CDP, ho individuato il 404 e ho ricondotto la causa a un controllo del percorso fatto con `path.fromUri`, che su Windows usa i backslash. Ho verificato la causa con una prova isolata prima di correggere una riga.
