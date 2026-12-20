@@ -48,14 +48,14 @@ class ApiClient {
   Future<Map<String, dynamic>> getJson(
     String path, {
     Map<String, String>? query,
-  }) async => _asMap(await _send(path, query: query));
+  }) async => _asMap(await _send('GET', path, query: query));
 
   /// GET su [path] che risponde con un *array* JSON (es. l'elenco dei raid).
   Future<List<dynamic>> getJsonList(
     String path, {
     Map<String, String>? query,
   }) async {
-    final Object? decoded = await _send(path, query: query);
+    final Object? decoded = await _send('GET', path, query: query);
     if (decoded is! List<dynamic>) {
       throw const ApiException('Risposta del server non valida');
     }
@@ -66,7 +66,19 @@ class ApiClient {
   Future<Map<String, dynamic>> postJson(
     String path,
     Map<String, Object?> body,
-  ) async => _asMap(await _send(path, body: body));
+  ) async => _asMap(await _send('POST', path, body: body));
+
+  /// PUT su [path] con [body] codificato in JSON; restituisce un oggetto JSON.
+  Future<Map<String, dynamic>> putJson(
+    String path,
+    Map<String, Object?> body,
+  ) async => _asMap(await _send('PUT', path, body: body));
+
+  /// DELETE su [path]. Il backend risponde `204 No Content` (nessun corpo):
+  /// qui basta che non sia un errore, per questo non restituisce nulla.
+  Future<void> delete(String path) async {
+    await _send('DELETE', path);
+  }
 
   Map<String, dynamic> _asMap(Object? decoded) {
     // Il pattern `is!` restringe il tipo, come un type guard di TypeScript.
@@ -76,10 +88,12 @@ class ApiClient {
     return decoded;
   }
 
-  /// Invia la richiesta (GET se manca [body], POST altrimenti), aggiunge il
-  /// token se c'è, e traduce ogni problema in un `ApiException`.
-  /// Restituisce il JSON decodificato (`dynamic`: oggetto o array).
+  /// Invia la richiesta con il [method] indicato, aggiunge il token se c'è, e
+  /// traduce ogni problema in un `ApiException`. Restituisce il JSON
+  /// decodificato (`dynamic`: oggetto o array), oppure `null` se la risposta
+  /// non ha corpo (204).
   Future<Object?> _send(
+    String method,
     String path, {
     Map<String, Object?>? body,
     Map<String, String>? query,
@@ -91,20 +105,18 @@ class ApiClient {
     }
 
     final String? token = _tokenProvider?.call();
-    final headers = <String, String>{
-      if (token != null) 'Authorization': 'Bearer $token',
-      if (body != null) 'Content-Type': 'application/json',
-    };
+    // `http.Request` è la richiesta "a mano": serve per usare PUT e DELETE,
+    // che le scorciatoie `get` e `post` non coprono. ≈ `fetch(url, { method })`.
+    final request = http.Request(method, uri(path, query));
+    if (token != null) request.headers['Authorization'] = 'Bearer $token';
+    if (body != null) {
+      request.headers['Content-Type'] = 'application/json';
+      request.body = jsonEncode(body);
+    }
 
     final http.Response response;
     try {
-      response = body == null
-          ? await _client.get(uri(path, query), headers: headers)
-          : await _client.post(
-              uri(path, query),
-              headers: headers,
-              body: jsonEncode(body),
-            );
+      response = await http.Response.fromStream(await _client.send(request));
     } on http.ClientException catch (error) {
       throw ApiException('Backend non raggiungibile: ${error.message}');
     }
@@ -120,6 +132,9 @@ class ApiClient {
         statusCode: response.statusCode,
       );
     }
+
+    // 204 No Content: successo senza corpo.
+    if (response.body.isEmpty) return null;
 
     try {
       return jsonDecode(response.body);

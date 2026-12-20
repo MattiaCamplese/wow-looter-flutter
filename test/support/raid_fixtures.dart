@@ -2,6 +2,15 @@
 /// `GET /api/events/:id`), compresi i campi che l'app ignora.
 library;
 
+/// "Chi sono" (`GET /api/auth/me`): un giocatore, il personaggio Mattia.
+const String playerMeJson =
+    '{"kind":"player","id":"me-1","name":"Mattia","classId":"mage",'
+    '"specId":"frost","guild":null}';
+
+/// "Chi sono" per un account staff (non può iscriversi ai raid).
+const String staffMeJson =
+    '{"kind":"staff","id":"staff-1","username":"admin","role":"superadmin"}';
+
 const String raidMcId = '11111111-1111-1111-1111-111111111111';
 const String raidOnyId = '22222222-2222-2222-2222-222222222222';
 

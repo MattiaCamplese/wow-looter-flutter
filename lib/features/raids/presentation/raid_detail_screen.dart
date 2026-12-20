@@ -7,6 +7,7 @@ import '../../../core/wow_classes.dart';
 import '../application/raids_providers.dart';
 import '../domain/raid.dart';
 import 'labels.dart';
+import 'signup_panel.dart';
 
 /// Dettaglio di un raid: dati e roster per ruolo.
 class RaidDetailScreen extends ConsumerWidget {
@@ -87,6 +88,8 @@ class _DetailBody extends StatelessWidget {
           ],
         ),
         if (notes != null) ...<Widget>[const SizedBox(height: 12), Text(notes)],
+        const SizedBox(height: 16),
+        SignupPanel(detail: detail),
         const SizedBox(height: 16),
         for (final Role role in Role.values)
           _RoleSection(

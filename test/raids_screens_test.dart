@@ -1,72 +1,11 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:wow_looter/app/app.dart';
-import 'package:wow_looter/core/providers.dart';
-import 'package:wow_looter/features/auth/application/bnet_status_provider.dart';
 import 'package:wow_looter/features/auth/application/session_controller.dart';
 
 import 'support/raid_fixtures.dart';
-import 'support/test_container.dart';
-
-/// Backend finto dei raid. Registra le richieste e risponde con [handler].
-class FakeRaidsBackend {
-  FakeRaidsBackend(this.handler);
-
-  final Future<http.Response> Function(http.Request request) handler;
-  final List<http.Request> requests = <http.Request>[];
-
-  Future<http.Response> handle(http.Request request) {
-    requests.add(request);
-    return handler(request);
-  }
-}
-
-/// Risposta standard: l'elenco e il dettaglio del primo raid.
-Future<http.Response> risposteNormali(http.Request request) async {
-  if (request.url.path == '/api/events') {
-    return http.Response(raidListJson, 200);
-  }
-  if (request.url.path == '/api/events/$raidMcId') {
-    return http.Response(raidDetailJson, 200);
-  }
-  return http.Response('{"message":"Raid non trovato"}', 404);
-}
-
-/// Apre l'app con una sessione già salvata e il backend finto. Usa la vera
-/// catena: token salvato → `apiClientProvider` → `MockClient`.
-Future<ProviderContainer> avviaConRaid(
-  WidgetTester tester,
-  FakeRaidsBackend backend,
-) async {
-  // Schermo alto: il dettaglio ha molte righe e non voglio scorrere.
-  tester.view.physicalSize = const Size(800, 2000);
-  tester.view.devicePixelRatio = 1.0;
-  addTearDown(tester.view.reset);
-
-  final container = await makeContainer(
-    prefs: <String, Object>{'access_token': 'tok-valido'},
-    emptyRaids: false,
-    overrides: [
-      httpClientProvider.overrideWithValue(MockClient(backend.handle)),
-      apiBaseUrlProvider.overrideWithValue('https://backend.test'),
-      bnetStatusProvider.overrideWith((ref) async => true),
-    ],
-  );
-
-  await tester.pumpWidget(
-    UncontrolledProviderScope(
-      container: container,
-      child: const WowLooterApp(),
-    ),
-  );
-  await tester.pumpAndSettle();
-  return container;
-}
+import 'support/raids_app.dart';
 
 void main() {
   testWidgets('l\'elenco mostra i raid con posti, stato e iscrizione', (

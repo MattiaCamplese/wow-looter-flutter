@@ -36,6 +36,25 @@ class RaidsRepository {
     return _parse(() => RaidDetail.fromJson(json));
   }
 
+  /// **Scrive.** Iscrive l'utente (o cambia la sua scelta) a un raid
+  /// (`PUT /api/events/:id/signup`). Un ruolo mette "in attesa" fino alla
+  /// decisione dello staff; forse, panchina e assente valgono subito.
+  /// Il backend aggiorna anche la bacheca Discord del raid, se c'è.
+  /// Errori: 409 se le iscrizioni sono chiuse, 403 se il raid è di una gilda
+  /// diversa dalla tua o se sei staff.
+  Future<SignupOutcome> signUp(String raidId, SignupChoice choice) async {
+    final Map<String, dynamic> json = await _api.putJson(
+      '/api/events/$raidId/signup',
+      <String, Object?>{'choice': choice.apiValue},
+    );
+    return _parse(() => SignupOutcome.fromJson(json));
+  }
+
+  /// **Scrive.** Ritira l'iscrizione e l'eventuale prenotazione loot
+  /// (`DELETE /api/events/:id/signup`, risposta `204`).
+  Future<void> withdraw(String raidId) =>
+      _api.delete('/api/events/$raidId/signup');
+
   /// Esegue [build] e traduce un JSON di forma inattesa (campo mancante,
   /// tipo sbagliato) in un `ApiException`, che le schermate sanno mostrare.
   T _parse<T>(T Function() build) {

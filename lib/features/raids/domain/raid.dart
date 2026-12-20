@@ -32,6 +32,45 @@ enum SignupStatus {
   }
 }
 
+/// Cosa può scegliere un giocatore iscrivendosi. `apiValue` è la stringa che
+/// il backend si aspetta in `choice`.
+///
+/// Un ruolo (tank, healer, dps) mette *sempre* "in attesa": entra solo se lo
+/// staff accetta. Forse, panchina e assente invece valgono subito.
+enum SignupChoice {
+  tank('tank'),
+  healer('healer'),
+  dps('dps'),
+  tentative('tentative'),
+  bench('bench'),
+  absent('absent');
+
+  const SignupChoice(this.apiValue);
+
+  final String apiValue;
+
+  static SignupChoice forRole(Role role) => switch (role) {
+    Role.tank => SignupChoice.tank,
+    Role.healer => SignupChoice.healer,
+    Role.dps => SignupChoice.dps,
+  };
+}
+
+/// Come è andata una scelta: stato e ruolo risultanti (`PUT .../signup`).
+class SignupOutcome {
+  const SignupOutcome({required this.status, required this.role});
+
+  factory SignupOutcome.fromJson(Map<String, dynamic> json) {
+    return SignupOutcome(
+      status: SignupStatus.parse(json['status'] as String?),
+      role: _parseRole(json['role'] as String?),
+    );
+  }
+
+  final SignupStatus status;
+  final Role role;
+}
+
 Role _parseRole(String? value) {
   for (final Role role in Role.values) {
     if (role.name == value) return role;
@@ -181,6 +220,17 @@ class RosterEntry {
   final Role role;
   final SignupStatus status;
   final String? guildName;
+
+  /// La scelta che corrisponde a questa iscrizione, per evidenziarla tra i
+  /// pulsanti. In attesa e accettato valgono come il ruolo; "assente" è
+  /// registrato come `declined`. `null` per uno stato sconosciuto.
+  SignupChoice? get choice => switch (status) {
+    SignupStatus.pending || SignupStatus.accepted => SignupChoice.forRole(role),
+    SignupStatus.tentative => SignupChoice.tentative,
+    SignupStatus.bench => SignupChoice.bench,
+    SignupStatus.declined => SignupChoice.absent,
+    SignupStatus.unknown => null,
+  };
 
   /// "Mago · Arcano", o solo la classe se la spec non è nota.
   String get classAndSpec {

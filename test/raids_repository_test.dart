@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -102,6 +104,85 @@ void main() {
     test('un id di raid sconosciuto si mostra in maiuscolo', () {
       expect(raidName('zzz'), 'ZZZ');
     });
+  });
+
+  group('iscrizione (scrive)', () {
+    test('signUp manda la scelta in PUT e legge stato e ruolo', () async {
+      late http.Request richiesta;
+      final repository = repositoryWith((request) async {
+        richiesta = request;
+        return http.Response(
+          '{"characterId":"me-1","status":"pending","role":"healer"}',
+          200,
+        );
+      });
+
+      final esito = await repository.signUp(raidMcId, SignupChoice.healer);
+
+      expect(richiesta.method, 'PUT');
+      expect(richiesta.url.path, '/api/events/$raidMcId/signup');
+      expect(jsonDecode(richiesta.body), {'choice': 'healer'});
+      expect(esito.status, SignupStatus.pending);
+      expect(esito.role, Role.healer);
+    });
+
+    test('ogni scelta usa il valore che il backend si aspetta', () {
+      expect(
+        {for (final c in SignupChoice.values) c.apiValue},
+        {'tank', 'healer', 'dps', 'tentative', 'bench', 'absent'},
+      );
+    });
+
+    test('withdraw chiama DELETE e accetta 204', () async {
+      late http.Request richiesta;
+      final repository = repositoryWith((request) async {
+        richiesta = request;
+        return http.Response('', 204);
+      });
+
+      await repository.withdraw(raidMcId);
+
+      expect(richiesta.method, 'DELETE');
+      expect(richiesta.url.path, '/api/events/$raidMcId/signup');
+    });
+
+    test('un 403 diventa ApiException con il messaggio del backend', () async {
+      final repository = repositoryWith(
+        (_) async => http.Response(
+          '{"message":"Questo raid è riservato ai membri della gilda"}',
+          403,
+        ),
+      );
+
+      await expectLater(
+        repository.signUp(raidMcId, SignupChoice.tank),
+        throwsA(
+          isA<ApiException>()
+              .having((e) => e.statusCode, 'statusCode', 403)
+              .having((e) => e.message, 'message', contains('riservato')),
+        ),
+      );
+    });
+
+    test(
+      'la scelta di una riga del roster: ruolo, forse, panchina, assente',
+      () {
+        RosterEntry riga(String status) => RosterEntry.fromJson({
+          'characterId': 'c',
+          'name': 'N',
+          'classId': 'mage',
+          'role': 'healer',
+          'status': status,
+        });
+
+        expect(riga('pending').choice, SignupChoice.healer);
+        expect(riga('accepted').choice, SignupChoice.healer);
+        expect(riga('tentative').choice, SignupChoice.tentative);
+        expect(riga('bench').choice, SignupChoice.bench);
+        expect(riga('declined').choice, SignupChoice.absent);
+        expect(riga('boh').choice, isNull);
+      },
+    );
   });
 
   group('fetchDetail', () {

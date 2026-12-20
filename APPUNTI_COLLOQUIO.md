@@ -309,3 +309,44 @@
 - *"Perché non usi `intl` per le date?"* → Servono solo nomi di giorni e mesi in italiano: due elenchi in una funzione da dieci righe, con un test. `intl` aggiunge una dipendenza e i dati di lingua da inizializzare. Se servissero più lingue o formati, lo userei.
 
 **Limiti noti**: l'elenco è fisso sui prossimi 90 giorni (niente filtro per gilda né calendario). Il roster non mostra ancora le prenotazioni di loot né il loot assegnato. Le schermate le ho viste solo nei test.
+
+### Passo 6: iscriversi a un raid (2026-12-20)
+
+**Cosa abbiamo fatto**
+- Nel dettaglio di un raid c'è il pannello **"La tua iscrizione"**: sei scelte (Tank, Healer, DPS, Forse, Panchina, Assente) e "Ritirati dal raid". Quella attuale è evidenziata.
+- `PUT /api/events/:id/signup` con `{choice}` per iscriversi o cambiare scelta, `DELETE` per ritirarsi. Dopo ogni scrittura il dettaglio si rilegge e l'elenco si aggiorna al ritorno.
+- `ApiClient` ora fa anche `PUT` e `DELETE` e accetta risposte senza corpo (`204`).
+- `GET /api/auth/me` dice chi sono: serve a trovare la mia riga nel roster. Un account **staff** non vede i pulsanti (il backend risponde 403: non si iscrive).
+- Con il raid chiuso (bloccato o passato) i pulsanti spariscono e resta solo lo stato.
+- 91 test, tutti con un backend finto *con stato*: la scrittura cambia ciò che il dettaglio restituisce dopo.
+
+**Regola del backend da saper spiegare**: scegliere un ruolo mette **sempre "in attesa"**, anche se i posti sono liberi: entra solo se lo staff accetta. Forse, Panchina e Assente valgono subito. Per questo il messaggio dopo un ruolo è "Richiesta inviata: aspetta che lo staff accetti".
+
+**Equivalenti React/TS**
+
+| Dart / Flutter | React / TS |
+|---|---|
+| `ChoiceChip(selected:, onSelected:)` | un gruppo di radio button a forma di pillola |
+| `onSelected: null` | `disabled` |
+| `ref.refresh(provider.future)` | `await queryClient.refetchQueries(...)` (tiene i dati vecchi mentre ricarica) |
+| `ref.invalidate(provider)` | `queryClient.invalidateQueries(...)` |
+| `ScaffoldMessenger...showSnackBar` | un toast (sonner, react-hot-toast) |
+| `if (!mounted) return;` dopo un `await` | controllare che il componente sia ancora montato prima di aggiornare lo stato |
+| `http.Request(method, uri)` + `client.send` | `fetch(url, { method: 'PUT', ... })` |
+| un `Notifier` che dipende da `ref.watch(sessionProvider)` | una `queryKey` che include il token |
+
+**Concetti nuovi**
+- **`mounted`**: dopo un `await` il widget potrebbe non esistere più (l'utente ha cambiato pagina). Aggiornare lo stato di un widget smontato è un errore: si controlla `mounted`. In React è il classico avviso "state update on an unmounted component".
+- **`refresh` o `invalidate`**: `invalidate` butta la cache e mostra lo spinner; `refresh` ricarica tenendo a schermo i dati vecchi. Per una scelta in un pannello non voglio che l'intera pagina lampeggi: uso `refresh`.
+- **Provider in pausa**: Riverpod sospende i provider dei widget non visibili (coperti da un'altra pagina). L'elenco sotto il dettaglio non si rilegge subito: lo fa quando torni indietro. È voluto e c'è un test.
+- **Backend finto con stato**: una classe che ricorda l'iscrizione e la restituisce al GET successivo. Verifica l'intero giro (scrivo, rileggo, mostro) senza rete.
+- **`ignore: unused_result`**: un'eccezione al lint, con il perché scritto accanto. Aspetto solo la fine del caricamento: il dato lo tiene il provider.
+- **`switch` esaustivo su enum e `sealed`**: `choice` di una riga del roster mappa ogni stato a una scelta senza `default`: aggiungendo uno stato il compilatore segnala dove manca.
+
+**Domande possibili**
+- *"Cosa succede se premi due volte il pulsante?"* → Durante la richiesta i pulsanti sono disabilitati (`_busy`), e la scelta già attiva non si può ripremere. In più il backend è idempotente: la stessa scelta ripetuta non cambia nulla. Due difese, una nell'interfaccia e una sul server.
+- *"Perché non aggiorni lo stato in locale senza rileggere?"* → Il server decide lo stato (un ruolo diventa "in attesa", la scelta può essere ignorata se lo staff ti ha rifiutato). Rileggere mostra la verità invece di indovinarla. Un aggiornamento ottimistico sarebbe un'ottimizzazione da fare dopo, con il rollback in caso di errore.
+- *"Come gestisci uno staff che apre il raid?"* → `/auth/me` dice `kind: staff`; il pannello mostra un messaggio invece dei pulsanti. Il controllo vero resta sul backend (403), l'interfaccia evita solo un errore inutile.
+- *"Come testi una scrittura senza toccare la produzione?"* → Sostituisco solo la rete con un `MockClient` che ricorda lo stato. I test controllano il corpo esatto inviato (`{"choice":"healer"}`), la rilettura, gli errori (409) e i casi limite (raid chiuso, staff, profilo non leggibile). La prova vera la faccio a mano, su un raid di prova.
+
+**Limiti noti**: "Assente" e "rifiutato dallo staff" hanno lo stesso stato (`declined`) nei dati del backend, quindi il pannello non li distingue e lo dice ("Risulti assente o rifiutato dallo staff"). Le prenotazioni di loot non ci sono ancora.

@@ -1,5 +1,6 @@
 import '../../../core/api_client.dart';
 import '../domain/bnet_character.dart';
+import '../domain/current_user.dart';
 
 /// Le chiamate del backend legate all'autenticazione.
 /// È l'unico punto che conosce gli URL: le schermate chiedono "cosa",
@@ -26,6 +27,17 @@ class AuthRepository {
       '/api/auth/bnet/status',
     );
     return json['enabled'] == true;
+  }
+
+  /// Chi sono (`GET /api/auth/me`, richiede il token). Con un token scaduto
+  /// il backend risponde 401 e il client chiude la sessione.
+  Future<CurrentUser> fetchCurrentUser() async {
+    final Map<String, dynamic> json = await _api.getJson('/api/auth/me');
+    try {
+      return CurrentUser.fromJson(json);
+    } on TypeError {
+      throw const ApiException('Risposta del server non valida');
+    }
   }
 
   /// I personaggi dell'account Battle.net, dal ticket del primo accesso

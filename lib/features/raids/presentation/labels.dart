@@ -9,6 +9,15 @@ String roleLabel(Role role) => switch (role) {
   Role.dps => 'DPS',
 };
 
+String signupChoiceLabel(SignupChoice choice) => switch (choice) {
+  SignupChoice.tank => 'Tank',
+  SignupChoice.healer => 'Healer',
+  SignupChoice.dps => 'DPS',
+  SignupChoice.tentative => 'Forse',
+  SignupChoice.bench => 'Panchina',
+  SignupChoice.absent => 'Assente',
+};
+
 String signupStatusLabel(SignupStatus status) => switch (status) {
   SignupStatus.pending => 'In attesa',
   SignupStatus.accepted => 'Accettato',
