@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/api_client.dart';
+import '../../../core/widgets/app_card.dart';
 import '../../auth/application/current_user_provider.dart';
 import '../../auth/domain/current_user.dart';
 import '../application/raids_providers.dart';
@@ -80,16 +81,13 @@ class _SignupPanelState extends ConsumerState<SignupPanel> {
   Widget build(BuildContext context) {
     final AsyncValue<CurrentUser> me = ref.watch(currentUserProvider);
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: me.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (Object error, StackTrace stackTrace) => const Text(
-            'Non riesco a leggere il tuo profilo: riprova più tardi.',
-          ),
-          data: _content,
+    return AppCard(
+      child: me.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (Object error, StackTrace stackTrace) => const Text(
+          'Non riesco a leggere il tuo profilo: riprova più tardi.',
         ),
+        data: _content,
       ),
     );
   }

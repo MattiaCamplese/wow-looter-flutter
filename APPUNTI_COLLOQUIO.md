@@ -429,3 +429,48 @@
 - *"Perché non hai fatto le presenze?"* → Nel backend esistono solo nella console DKP dei raid di gilda (`/events/:id/attendance`, per GM e ufficiali, con le regole dei punti). Sui raid community non c'è una presenza da registrare. Piuttosto che inventare un'interfaccia senza un'API che la sostenga, l'ho lasciata fuori e l'ho detto.
 
 **Limiti noti**: niente "blocca/sblocca" il raid, niente modifica di un raid esistente, niente cambio di ruolo di un iscritto, niente gestione per GM e ufficiali di gilda (solo staff del sito).
+
+### Passo 9: grafica ispirata al frontend React (2026-12-20)
+
+**Cosa abbiamo fatto**
+- Preso il design system del sito (`frontend/src/index.css`) e portato in Flutter con i valori veri: due temi, **Lich King** (di giorno, slate e blu) e **Deathwing** (di notte, nero bruciato e arancio), raggi 10/14/20, ombre, font **Nunito Sans**.
+- **Sfondo** a tutto schermo con un velo scuro sopra, e **card di vetro** (translucide e sfocate) al posto delle card piatte.
+- **Pulsante del tema** sistema → giorno → notte, salvato nel browser (come sul sito).
+- Schermate: accesso con pannello di vetro e marchio; scheda del raid con **banner**, badge di ambito ("Community" o gilda) e il tuo stato; nel dettaglio i nomi nel **colore della classe** e gli stati come badge colorati.
+- 161 test (14 nuovi sul tema).
+
+**Come è fatto (e perché)**
+- `AppColors` è una `ThemeExtension`: tutti i colori in un punto solo, in due istanze. Le schermate leggono `context.colors`, mai un colore scritto a mano. È l'equivalente delle variabili CSS (`--color-primary`) che il sito ridefinisce sotto `.dark`.
+- `buildTheme(AppColors)` traduce quei colori nello stile di ogni componente (`FilledButtonTheme`, `InputDecorationTheme`, `ChipTheme`, `DialogTheme`…). Per questo le schermate che non ho toccato (modulo del raid, scelta del loot) hanno cambiato aspetto da sole.
+- `MaterialApp.router` riceve `theme` (giorno), `darkTheme` (notte) e `themeMode` (la scelta dell'utente). Lo sfondo si mette nel `builder` di `MaterialApp`, quindi sta dietro tutte le schermate, che sono trasparenti.
+- `AppCard` costruisce il "vetro" a strati: ombra → ritaglio ad angoli tondi → `BackdropFilter` (sfoca ciò che sta dietro) → fondo e bordo → contenuto.
+
+**Equivalenti React/TS**
+
+| Flutter | React / Tailwind |
+|---|---|
+| `AppColors` (`ThemeExtension`) in due istanze | variabili CSS `--color-*`, ridefinite sotto `.dark` |
+| `context.colors.primary` | `bg-primary`, `text-primary` |
+| `buildTheme(...)`: un `*Theme` per componente | configurazione di Tailwind / tema di una libreria di componenti |
+| `ThemeMode.system / light / dark` | `prefers-color-scheme` + la classe `.dark` su `<html>` |
+| `BackdropFilter(ImageFilter.blur)` | `backdrop-filter: blur(16px)` |
+| `Stack` con immagine + `DecoratedBox(gradient)` | `body::before` con `background: veil, image` |
+| `google_fonts` | `@fontsource/nunito-sans` |
+| `assets:` nel `pubspec.yaml` + `Image.asset` | file in `public/` + `<img src>` |
+| `Image.asset(errorBuilder:)` | `onError` di `<img>` |
+| `classColor('mage', fallback: …)` | una mappa `classId → colore` |
+
+**Concetti nuovi**
+- **`ThemeExtension`**: il modo di Flutter per aggiungere dati propri al tema, oltre al `ColorScheme` (che ha un numero fisso di ruoli: `primary`, `surface`…). I "ruoli" del sito (`success`, `warning`, `tentative`, `bench`, `gold`) non ci stanno, quindi vivono nell'estensione.
+- **Un tema per componente, non per schermata**: la grafica si decide in un posto solo. Cambiare il raggio dei campi è una riga in `buildTheme`, non venti modifiche.
+- **Font da Internet** (`google_fonts`): scarica i file TTF a runtime. Il sito usa invece file locali in formato woff2, che Flutter con CanvasKit non legge in modo affidabile. Costo: il browser contatta Google. Alternativa: includere i TTF nell'app. Nei test si spegne (`useWebFontsProvider`), perché lì non c'è rete.
+- **`BackdropFilter` costa**: sfocare ciò che sta dietro è una passata in più per ogni card. Qui le card sono poche; con centinaia di righe andrebbe sostituito da una semplice superficie translucida.
+- **Il test che guarda l'aspetto**: i test normali controllano i testi, non l'aspetto. Per guardare le schermate ho usato un test temporaneo che salva un'immagine (golden): ha mostrato la fascetta **DEBUG** che copriva il pulsante "Esci" (ora tolta). Nei test il testo è a blocchi e le foto non si caricano, quindi non sostituisce un'occhiata nel browser.
+
+**Domande possibili**
+- *"Come gestisci i temi chiaro e scuro?"* → Due `ThemeData` costruiti dalla stessa funzione con due palette, e `themeMode` che decide quale usare: sistema, giorno o notte, salvato nel browser. Le schermate non conoscono il tema: leggono `context.colors`. Aggiungere un terzo tema significa aggiungere una palette.
+- *"Perché non hai messo i colori direttamente nei widget?"* → Perché cambiare un colore o aggiungere un tema richiederebbe di toccare ogni file. Così il colore è un *ruolo* ("primario", "successo") e il valore vive in un punto solo, come i token di un design system.
+- *"Come hai portato un design da React a Flutter?"* → Ho letto i token del sito (colori, raggi, ombre, scala tipografica) e li ho tradotti uno a uno in `AppColors` e `buildTheme`; le parti che in CSS sono utilità (`glass`, `card-hover`) sono diventate widget (`AppCard`). Il pacchetto di icone è diverso (Lucide contro Material): dove un'icona non c'è, come le spade incrociate, ne ho scelta una vicina.
+- *"Come controlli che l'interfaccia sia giusta?"* → Test di widget per il comportamento (il pulsante del tema cambia il tema e lo salva, i colori degli stati sono quelli attesi) e un controllo visivo con immagini delle schermate; per l'ultima parola serve comunque il browser.
+
+**Limiti noti**: le spade incrociate del marchio sono uno scudo (Material non ha l'icona). I font si scaricano da Google a runtime. Non ho replicato l'animazione di sollevamento della card al passaggio del mouse. L'aspetto reale (foto di sfondo, font, sfocatura) l'ho verificato solo in parte: il giudizio finale è il tuo, nel browser.

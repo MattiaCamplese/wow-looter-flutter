@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:wow_looter/app/theme/app_theme.dart';
 import 'package:wow_looter/core/storage.dart';
 import 'package:wow_looter/features/raids/application/raids_providers.dart';
 import 'package:wow_looter/features/raids/domain/raid.dart';
@@ -22,6 +23,8 @@ Future<ProviderContainer> makeContainer({
   final container = ProviderContainer(
     overrides: <Override>[
       sharedPreferencesProvider.overrideWithValue(sharedPrefs),
+      // Nei test non c'è rete: niente font da Internet (`google_fonts`).
+      useWebFontsProvider.overrideWithValue(false),
       // Di default la lista dei raid è vuota, senza rete. I test che vogliono
       // la vera catena (client, token, parsing) passano `emptyRaids: false`.
       if (emptyRaids)

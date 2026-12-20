@@ -42,6 +42,7 @@ dependencies:
   url_launcher: ^6.3.3
   flutter_web_plugins:
     sdk: flutter
+  google_fonts: ^9.0.0
 
 dev_dependencies:
   flutter_test:
@@ -68,6 +69,9 @@ flutter:
   # Dati del loot (raid, boss, oggetti), generati da tool/generate_loot_data.mjs.
   assets:
     - assets/data/loot.json
+    # Sfondi e banner dei raid, presi dal frontend React (stesso progetto).
+    - assets/images/backgrounds/
+    - assets/images/raid_banners/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

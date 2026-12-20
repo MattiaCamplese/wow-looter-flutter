@@ -3,14 +3,15 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/routes.dart';
-import '../../../core/formatting.dart';
+import '../../../app/theme/app_colors.dart';
+import '../../../core/widgets/brand.dart';
 import '../../../core/widgets/error_message.dart';
-import '../../../core/wow_classes.dart';
+import '../../../core/widgets/theme_toggle.dart';
 import '../../auth/application/current_user_provider.dart';
 import '../../auth/application/session_controller.dart';
 import '../application/raids_providers.dart';
 import '../domain/raid.dart';
-import 'labels.dart';
+import 'raid_card.dart';
 
 /// Elenco dei raid in programma. Tocco su una scheda: dettaglio.
 class RaidsScreen extends ConsumerWidget {
@@ -32,8 +33,10 @@ class RaidsScreen extends ConsumerWidget {
             )
           : null,
       appBar: AppBar(
-        title: const Text('Raid'),
+        // Il marchio al posto del titolo, come l'intestazione del sito.
+        title: const Brand(),
         actions: <Widget>[
+          const ThemeToggleButton(),
           IconButton(
             tooltip: 'Aggiorna',
             icon: const Icon(Icons.refresh),
@@ -44,6 +47,7 @@ class RaidsScreen extends ConsumerWidget {
             icon: const Icon(Icons.logout),
             onPressed: () => ref.read(sessionProvider.notifier).signOut(),
           ),
+          const SizedBox(width: 4),
         ],
       ),
       body: raids.when(
@@ -54,12 +58,14 @@ class RaidsScreen extends ConsumerWidget {
         ),
         data: (List<Raid> list) {
           if (list.isEmpty) {
-            return const Center(
+            return Center(
               child: Padding(
-                padding: EdgeInsets.all(24),
+                padding: const EdgeInsets.all(24),
                 child: Text(
                   'Nessun raid in programma nei prossimi 90 giorni',
                   textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodyLarge
+                      ?.copyWith(color: context.colors.muted),
                 ),
               ),
             );
@@ -70,12 +76,15 @@ class RaidsScreen extends ConsumerWidget {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 720),
               // `ListView.builder` costruisce solo le schede visibili:
-              // ≈ una lista virtualizzata (react-window).
+              // ≈ una lista virtualizzata (react-window). Il primo elemento è
+              // il titolo della pagina, gli altri sono i raid.
               child: ListView.builder(
                 padding: const EdgeInsets.all(16),
-                itemCount: list.length,
-                itemBuilder: (BuildContext context, int index) =>
-                    _RaidCard(raid: list[index]),
+                itemCount: list.length + 1,
+                itemBuilder: (BuildContext context, int index) {
+                  if (index == 0) return const _PageTitle('Prossimi raid');
+                  return RaidCard(raid: list[index - 1]);
+                },
               ),
             ),
           );
@@ -85,71 +94,17 @@ class RaidsScreen extends ConsumerWidget {
   }
 }
 
-class _RaidCard extends StatelessWidget {
-  const _RaidCard({required this.raid});
+/// Titolo di pagina, sopra lo sfondo.
+class _PageTitle extends StatelessWidget {
+  const _PageTitle(this.text);
 
-  final Raid raid;
+  final String text;
 
   @override
   Widget build(BuildContext context) {
-    final TextTheme text = Theme.of(context).textTheme;
-    final String? title = raid.title;
-
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      // `InkWell` rende la scheda cliccabile con l'effetto "onda" di Material.
-      child: InkWell(
-        onTap: () => context.go(AppRoutes.raidDetail(raid.id)),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Row(
-                children: <Widget>[
-                  Expanded(child: Text(raid.name, style: text.titleMedium)),
-                  Text('${formatDate(raid.date)} · ${raid.startTime}'),
-                ],
-              ),
-              if (title != null) ...<Widget>[
-                const SizedBox(height: 4),
-                Text(title),
-              ],
-              const SizedBox(height: 4),
-              Text(raid.guildName ?? 'Community', style: text.bodySmall),
-              const SizedBox(height: 12),
-              // `Wrap` va a capo da solo quando non c'è spazio: ≈ flex-wrap.
-              Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                children: <Widget>[
-                  for (final Role role in Role.values)
-                    Chip(
-                      visualDensity: VisualDensity.compact,
-                      label: Text(
-                        '${roleLabel(role)} '
-                        '${raid.accepted.of(role)}/${raid.slotsFor(role)}',
-                      ),
-                    ),
-                  if (raid.closed)
-                    const Chip(
-                      visualDensity: VisualDensity.compact,
-                      label: Text('Chiuso'),
-                    ),
-                  if (raid.mySignupStatus != null)
-                    Chip(
-                      visualDensity: VisualDensity.compact,
-                      avatar: const Icon(Icons.person, size: 16),
-                      label: Text(
-                        'Tu: ${signupStatusLabel(raid.mySignupStatus!)}',
-                      ),
-                    ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 8, 4, 16),
+      child: Text(text, style: Theme.of(context).textTheme.headlineMedium),
     );
   }
 }

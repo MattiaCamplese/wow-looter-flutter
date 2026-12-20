@@ -10,6 +10,7 @@ import '../application/session_controller.dart';
 import '../domain/bnet_callback.dart';
 import '../domain/bnet_character.dart';
 import '../../../core/wow_classes.dart';
+import 'auth_shell.dart';
 
 /// Pagina di ritorno da Battle.net per i casi che non portano subito dentro:
 /// primo accesso (scelta del personaggio) oppure errore.
@@ -20,25 +21,17 @@ class BnetCallbackScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final BnetCallback? callback = ref.watch(pendingBnetCallbackProvider);
 
-    return Scaffold(
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 480),
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            // `switch` esaustivo su una `sealed class`: se aggiungessimo un
-            // caso a `BnetCallback`, qui il compilatore darebbe errore.
-            child: switch (callback) {
-              BnetTicket(:final String ticket, :final String? battletag) =>
-                _CharacterSetup(ticket: ticket, battletag: battletag),
-              BnetFailure(:final String message) => _Failure(message: message),
-              // Token: non arriva qui (la sessione è già aperta). Nessun
-              // dato: il router ci rimanda al login. Un frame vuoto basta.
-              BnetToken() || null => const SizedBox.shrink(),
-            },
-          ),
-        ),
-      ),
+    return AuthShell(
+      // `switch` esaustivo su una `sealed class`: se aggiungessimo un
+      // caso a `BnetCallback`, qui il compilatore darebbe errore.
+      child: switch (callback) {
+        BnetTicket(:final String ticket, :final String? battletag) =>
+          _CharacterSetup(ticket: ticket, battletag: battletag),
+        BnetFailure(:final String message) => _Failure(message: message),
+        // Token: non arriva qui (la sessione è già aperta). Nessun
+        // dato: il router ci rimanda al login. Un frame vuoto basta.
+        BnetToken() || null => const SizedBox.shrink(),
+      },
     );
   }
 }

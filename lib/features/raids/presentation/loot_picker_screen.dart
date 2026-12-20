@@ -2,7 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/theme/app_colors.dart';
 import '../../../core/api_client.dart';
+import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/error_message.dart';
 import '../../../core/wow_classes.dart';
 import '../../auth/application/current_user_provider.dart';
@@ -178,13 +180,23 @@ class _PickerState extends ConsumerState<_Picker> {
           ),
         ),
         Expanded(
-          child: loot == null
-              ? const Center(
-                  child: Text('Non ho i dati degli oggetti di questo raid.'),
-                )
-              : _query.isEmpty
-              ? _byBoss(loot)
-              : _searchResults(loot),
+          // L'elenco sta in una card di vetro: sopra l'immagine di sfondo il
+          // testo resterebbe poco leggibile.
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            child: AppCard(
+              padding: EdgeInsets.zero,
+              child: loot == null
+                  ? const Center(
+                      child: Text(
+                        'Non ho i dati degli oggetti di questo raid.',
+                      ),
+                    )
+                  : _query.isEmpty
+                  ? _byBoss(loot)
+                  : _searchResults(loot),
+            ),
+          ),
         ),
         _bottomBar(hadReservation),
       ],
@@ -300,11 +312,12 @@ class _PickerState extends ConsumerState<_Picker> {
   }
 }
 
-/// I colori delle qualità degli oggetti in WoW.
+/// I colori delle qualità degli oggetti in WoW (gli stessi del sito).
 Color _qualityColor(String quality) => switch (quality) {
-  'legendary' => const Color(0xFFFF8000),
-  'epic' => const Color(0xFFA335EE),
-  'rare' => const Color(0xFF0070DD),
-  'uncommon' => const Color(0xFF1EFF00),
-  _ => const Color(0xFFFFFFFF),
+  'legendary' => AppColors.qualityLegendary,
+  'epic' => AppColors.qualityEpic,
+  'rare' => AppColors.qualityRare,
+  'uncommon' => AppColors.qualityUncommon,
+  'poor' => AppColors.qualityPoor,
+  _ => AppColors.qualityCommon,
 };

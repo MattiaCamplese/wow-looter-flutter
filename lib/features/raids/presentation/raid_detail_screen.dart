@@ -3,9 +3,14 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/routes.dart';
+import '../../../app/theme/app_colors.dart';
 import '../../../core/api_client.dart';
+import '../../../core/class_colors.dart';
 import '../../../core/formatting.dart';
+import '../../../core/widgets/app_badge.dart';
+import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/error_message.dart';
+import '../../../core/widgets/theme_toggle.dart';
 import '../../../core/wow_classes.dart';
 import '../../auth/application/current_user_provider.dart';
 import '../../auth/domain/current_user.dart';
@@ -86,6 +91,7 @@ class RaidDetailScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(raid?.name ?? 'Raid'),
         actions: <Widget>[
+          const ThemeToggleButton(),
           if (managed != null)
             PopupMenuButton<String>(
               tooltip: 'Azioni staff',
@@ -209,34 +215,44 @@ class _RoleSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Text(
-            '${roleLabel(role)} (${entries.length}/$slots)',
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-        ),
-        if (entries.isEmpty)
-          const Padding(
-            padding: EdgeInsets.only(bottom: 8),
-            child: Text('Nessuno ancora'),
-          )
-        else
-          for (final RosterEntry entry in entries)
-            ListTile(
-              dense: true,
-              contentPadding: EdgeInsets.zero,
-              title: Text(entry.name),
-              subtitle: Text(entry.classAndSpec),
-              trailing: canManage
-                  ? RosterMenu(raidId: raidId, entry: entry)
-                  : null,
+    final AppColors c = context.colors;
+    final TextTheme text = Theme.of(context).textTheme;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: AppCard(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                Icon(roleIcon(role), size: 18, color: c.primary),
+                const SizedBox(width: 8),
+                Text(
+                  '${roleLabel(role)} (${entries.length}/$slots)',
+                  style: text.titleMedium,
+                ),
+              ],
             ),
-        const Divider(),
-      ],
+            const SizedBox(height: 8),
+            if (entries.isEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text('Nessuno ancora', style: text.bodySmall),
+              )
+            else
+              for (final RosterEntry entry in entries)
+                _RosterTile(
+                  entry: entry,
+                  subtitle: entry.classAndSpec,
+                  trailing: canManage
+                      ? RosterMenu(raidId: raidId, entry: entry)
+                      : null,
+                ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -255,31 +271,92 @@ class _OthersSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Text(
-            'Altre iscrizioni (${entries.length})',
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-        ),
-        for (final RosterEntry entry in entries)
-          ListTile(
-            dense: true,
-            contentPadding: EdgeInsets.zero,
-            title: Text(entry.name),
-            subtitle: Text('${entry.classAndSpec} · ${roleLabel(entry.role)}'),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
+    final AppColors c = context.colors;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: AppCard(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Row(
               children: <Widget>[
-                Text(signupStatusLabel(entry.status)),
-                if (canManage) RosterMenu(raidId: raidId, entry: entry),
+                Icon(Icons.group_outlined, size: 18, color: c.primary),
+                const SizedBox(width: 8),
+                Text(
+                  'Altre iscrizioni (${entries.length})',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
               ],
             ),
-          ),
-      ],
+            const SizedBox(height: 8),
+            for (final RosterEntry entry in entries)
+              _RosterTile(
+                entry: entry,
+                subtitle: '${entry.classAndSpec} · ${roleLabel(entry.role)}',
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    _StatusBadge(status: entry.status),
+                    if (canManage) RosterMenu(raidId: raidId, entry: entry),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Una riga del roster: il nome, nel colore della classe, e sotto classe e spec.
+class _RosterTile extends StatelessWidget {
+  const _RosterTile({
+    required this.entry,
+    required this.subtitle,
+    this.trailing,
+  });
+
+  final RosterEntry entry;
+  final String subtitle;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppColors c = context.colors;
+
+    return ListTile(
+      dense: true,
+      contentPadding: EdgeInsets.zero,
+      title: Text(
+        entry.name,
+        style: TextStyle(
+          color: classColor(entry.classId, fallback: c.text),
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+      subtitle: Text(subtitle),
+      trailing: trailing,
+    );
+  }
+}
+
+/// Lo stato di un'iscrizione come badge colorato.
+class _StatusBadge extends StatelessWidget {
+  const _StatusBadge({required this.status});
+
+  final SignupStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = signupStatusStyle(context.colors, status);
+
+    return AppBadge.soft(
+      label: signupStatusLabel(status),
+      color: style.color,
+      softColor: style.soft,
+      icon: style.icon,
     );
   }
 }

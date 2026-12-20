@@ -3,6 +3,9 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/routes.dart';
+import '../../../app/theme/app_colors.dart';
+import '../../../core/class_colors.dart';
+import '../../../core/widgets/app_card.dart';
 import '../../auth/application/current_user_provider.dart';
 import '../../auth/domain/current_user.dart';
 import '../application/raids_providers.dart';
@@ -31,18 +34,15 @@ class LootPanel extends ConsumerWidget {
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Text('Il tuo loot', style: text.titleMedium),
-              const SizedBox(height: 8),
-              if (mine != null) _ReservedItems(itemIds: mine.itemIds),
-              ..._explanation(context, raid, mine, accepted),
-            ],
-          ),
+      child: AppCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text('Il tuo loot', style: text.titleMedium),
+            const SizedBox(height: 8),
+            if (mine != null) _ReservedItems(itemIds: mine.itemIds),
+            ..._explanation(context, raid, mine, accepted),
+          ],
         ),
       ),
     );
@@ -132,29 +132,47 @@ class ReservationsSection extends ConsumerWidget {
     if (reservations.isEmpty) return const SizedBox.shrink();
     final LootCatalog? catalog = ref.watch(lootCatalogProvider).value;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        const Divider(),
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Text(
-            'Prenotazioni loot (${reservations.length})',
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-        ),
-        for (final Reservation r in reservations)
-          ListTile(
-            dense: true,
-            contentPadding: EdgeInsets.zero,
-            title: Text(r.name),
-            subtitle: Text(
-              r.itemIds
-                  .map((int id) => catalog?.nameOf(id) ?? '#$id')
-                  .join(', '),
+    final AppColors c = context.colors;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: AppCard(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                Icon(Icons.diamond_outlined, size: 18, color: c.primary),
+                const SizedBox(width: 8),
+                Text(
+                  'Prenotazioni loot (${reservations.length})',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ],
             ),
-          ),
-      ],
+            const SizedBox(height: 8),
+            for (final Reservation r in reservations)
+              ListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                // Il nome nel colore della classe, come nel roster.
+                title: Text(
+                  r.name,
+                  style: TextStyle(
+                    color: classColor(r.classId, fallback: c.text),
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                subtitle: Text(
+                  r.itemIds
+                      .map((int id) => catalog?.nameOf(id) ?? '#$id')
+                      .join(', '),
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }
