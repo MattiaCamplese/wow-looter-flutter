@@ -18,9 +18,12 @@ caso reale. Non è affiliato a Blizzard Entertainment.
   dettaglio con il roster, i nomi nel colore della classe.
 - **Iscrizione**: tank, healer, DPS, forse, panchina, assente, ritiro.
 - **Loot**: prenotazione degli oggetti (697 oggetti in 7 raid), ricerca, limite per raid.
+  Ogni oggetto ha la sua icona (bordo nel colore della qualità) e il tooltip in stile
+  gioco: col mouse sul web, con la pressione lunga sul touch.
 - **Staff**: accesso con nome utente e password, creazione di un raid, accetta / rifiuta /
   panchina, eliminazione.
-- **Due temi** ispirati al sito: *Lich King* (blu) e *Deathwing* (arancio), schermi stretti.
+- **Due temi** ispirati al sito: *Lich King* (blu) e *Deathwing* (arancio), schermi stretti
+  (da 320 px) e larghi (due colonne da 900 px).
 
 ## Stack
 
@@ -108,5 +111,7 @@ fare a un colloquio. La cronologia git segue gli stessi passi.
 - I dati degli oggetti derivano da
   [wow-classic-items](https://github.com/Nakroma/wow-classic-items) (licenza MIT), tramite
   `wow-looter`.
+- Le icone degli oggetti si caricano a runtime da `wow.zamimg.com` (il CDN di Wowhead, lo
+  stesso del sito e del bot Discord); se non sono raggiungibili l'app mostra un segnaposto.
 - Il font è [Nunito Sans](https://fonts.google.com/specimen/Nunito+Sans) (SIL OFL), caricato
   da Google Fonts a runtime.

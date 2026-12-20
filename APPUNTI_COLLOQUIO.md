@@ -473,7 +473,7 @@
 - *"Come hai portato un design da React a Flutter?"* → Ho letto i token del sito (colori, raggi, ombre, scala tipografica) e li ho tradotti uno a uno in `AppColors` e `buildTheme`; le parti che in CSS sono utilità (`glass`, `card-hover`) sono diventate widget (`AppCard`). Il pacchetto di icone è diverso (Lucide contro Material): dove un'icona non c'è, come le spade incrociate, ne ho scelta una vicina.
 - *"Come controlli che l'interfaccia sia giusta?"* → Test di widget per il comportamento (il pulsante del tema cambia il tema e lo salva, i colori degli stati sono quelli attesi) e un controllo visivo con immagini delle schermate; per l'ultima parola serve comunque il browser.
 
-**Limiti noti**: le spade incrociate del marchio sono uno scudo (Material non ha l'icona). I font si scaricano da Google a runtime. Non ho replicato l'animazione di sollevamento della card al passaggio del mouse. L'aspetto reale (foto di sfondo, font, sfocatura) l'ho verificato solo in parte: il giudizio finale è il tuo, nel browser.
+**Limiti noti**: le spade incrociate del marchio sono uno scudo (Material non ha l'icona). I font si scaricano da Google a runtime. Non ho replicato l'animazione di sollevamento della card al passaggio del mouse *(fatta nel passo 12)*. L'aspetto reale (foto di sfondo, font, sfocatura) l'ho verificato solo in parte: il giudizio finale è il tuo, nel browser.
 
 ### Passo 10: schermi stretti (2026-12-20)
 
@@ -510,4 +510,76 @@
 - *"Come testi il responsive?"* → Un test che apre le schermate a 320, 360 e 412 px. In Flutter l'overflow è un'eccezione, quindi basta che la schermata si disegni. Ha trovato davvero un caso (a 320 px).
 - *"Cosa non copre?"* → Il test non dice se è *bello* a 360 px, solo che non sfora. E non copre il landscape né i tablet.
 
-**Limiti noti**: non ho provato lo schermo stretto in un vero browser (lo fai tu con gli strumenti per sviluppatori: F12 → icona del telefono). Nessun layout a due colonne per schermi larghi: l'app resta una colonna da 720 px.
+**Limiti noti**: non ho provato lo schermo stretto in un vero browser (lo fai tu con gli strumenti per sviluppatori: F12 → icona del telefono). Nessun layout a due colonne per schermi larghi: l'app resta una colonna da 720 px. *(Superato nel passo 12.)*
+
+### Passo 11: repository pubblico e CI (2026-12-20)
+
+**Cosa abbiamo fatto**
+- **Email dei commit.** Un commit contiene nome ed email dell'autore, e in un repository pubblico li legge chiunque. Ho riscritto i 15 commit sostituendo l'email personale con quella anonima di GitHub (`<id>+<utente>@users.noreply.github.com`) con `git filter-branch --env-filter`, e ho impostato la stessa email per i commit futuri. Verificato: l'albero dei file è identico (stesso hash), cambiano solo gli hash dei commit.
+- **Repository pubblico** `wow-looter-flutter`, creato dal browser (sul PC non c'è la GitHub CLI) e poi `git push`.
+- **CI** (`.github/workflows/ci.yml`): a ogni push su `main` e a ogni pull request, su Ubuntu, con Flutter 3.50.3 (la stessa versione dello sviluppo): dipendenze → formattazione → analisi statica → controllo dei dati degli oggetti → test in Chrome → `flutter build web`. Primo giro verde.
+- **README** con badge della CI, funzioni, stack, struttura, comandi e scelte di progetto.
+
+**Equivalenti React/TS**
+
+| Passo della CI | Equivalente in un progetto React |
+|---|---|
+| `flutter pub get` | `npm ci` |
+| `dart format --set-exit-if-changed` | `prettier --check` |
+| `flutter analyze` | `eslint` + `tsc --noEmit` |
+| `flutter test --platform chrome` | `vitest` / `jest` |
+| `flutter build web` | `vite build` |
+| `subosito/flutter-action` | `actions/setup-node` |
+
+**Concetti nuovi**
+- **Riscrivere la storia è lecito solo prima di condividerla.** Cambiare un commit ne cambia l'hash e quindi quello di tutti i successivi: chi aveva già clonato si troverebbe una storia diversa. Qui nessuno aveva il repository, quindi era sicuro; su un ramo condiviso non si fa.
+- **Versione di Flutter fissata nella CI.** Senza, la CI userebbe l'ultima stabile e potrebbe rompersi da sola per un aggiornamento che non c'entra con il codice. Fissarla rende la CI riproducibile (≈ `.nvmrc`).
+- **Permessi minimi** (`permissions: contents: read`): il job può solo leggere il repository, non scriverci. Se un'azione di terzi venisse compromessa, il danno è limitato.
+- **`concurrency` con `cancel-in-progress`**: un push nuovo annulla la corsa ancora in esecuzione sullo stesso ramo, invece di sprecare minuti.
+- **Perché la build web in CI**: i test non compilano per il web con le dipendenze reali; la build verifica che l'app si produca davvero.
+
+**Domande possibili**
+- *"Cosa controlla la tua CI?"* → Formattazione, analisi statica, un controllo sui dati inclusi nell'app, i test in Chrome e che la build web riesca. Tutto quello che faccio in locale, ripetuto su una macchina pulita: se passa lì, non dipende dal mio PC.
+- *"Perché i test in CI girano in Chrome?"* → In locale sono costretto (Windows blocca il tester nativo); in CI ho tenuto lo stesso comando perché l'app è solo web e così il risultato è identico. Il costo: ~20 secondi di avvio del browser.
+- *"Hai messo dei segreti nel repository?"* → No, e prima di pubblicare l'ho verificato cercando chiavi e token in tutti i file. L'app non ne contiene per progetto: l'accesso Battle.net lo gestisce il backend.
+- *"Perché hai cambiato l'email nei commit?"* → Per non esporre un indirizzo personale in un repository pubblico. Con `filter-branch`, prima della pubblicazione, controllando che i file non cambiassero.
+
+**Limiti noti**: il repository è pubblico, quindi anche questi appunti, `CLAUDE.md` (con percorsi del mio PC) e gli sfondi dei raid, che sono grafica di Blizzard, copiata dal frontend React. La CI non fa deploy: l'app non è pubblicata online, si avvia in locale.
+
+### Passo 12: icone, tooltip e layout largo (2026-12-20)
+
+**Cosa abbiamo fatto**
+- **Icone degli oggetti** (`ItemIcon`): quadrato con bordo del colore della qualità (viola per gli epici…) e un alone leggero, caricato da `wow.zamimg.com`, lo stesso CDN che usano il sito React e il bot Discord. Compare nel selettore del loot, nel pannello "Il tuo loot" e nell'elenco delle prenotazioni.
+- **Tooltip in stile gioco** (`GameTooltip` + `ItemTooltip`): al passaggio del mouse (sul touch, pressione lunga) compare la scheda dell'oggetto: nome nel colore della qualità, item level in oro, statistiche, bonus "Equip" in verde, pezzi del set in grigio, probabilità di drop.
+- **Dati**: `loot.json` ora tiene icona, item level, drop e le righe del tooltip, prese dal `raids.json` del frontend React (le avevo scartate al passo 6). Il file passa da 55 a 371 KB; i conteggi per raid restano uguali a quelli del backend e `check_loot_data.dart` controlla che ogni oggetto abbia icona e tooltip.
+- **Grafica**: le card cliccabili si sollevano di 3 px col mouse sopra (`AnimatedContainer`); da 900 px l'elenco dei raid e il dettaglio passano a **due colonne** (dati e azioni a sinistra, roster a destra).
+- Provato in un vero Chrome con un backend finto (icone, tooltip e colonne): 198 test.
+
+**Ricerca di ispirazione**: ho guardato le tendenze 2026 (bento grid, tema scuro con profondità data dalla luminosità e non da ombre pesanti, vetro usato solo su alcune card) e i template Flutter disponibili. Quelli buoni sono a pagamento (CodeCanyon) o sono kit di widget che portano il loro tema. **Non ne ho importato nessuno**: avrei dovuto difendere dipendenze e uno stile che non ho scelto, e avrei perso la coerenza con il sito React. Ho preso le idee e le ho applicate al design system esistente.
+
+**Equivalenti React/TS**
+
+| Flutter | React / web |
+|---|---|
+| `Image.network(url, errorBuilder, loadingBuilder)` | `<img src onError>` + segnaposto |
+| `Tooltip(richMessage: WidgetSpan(...))` | un popover (Radix `Tooltip`) con contenuto JSX; in React qui c'è lo script di Wowhead |
+| `AnimatedContainer(transform, decoration)` | `transition` CSS + `hover:-translate-y-1` |
+| `InkWell(onHover: ...)` + `setState` | `onMouseEnter/Leave` + `useState`, o `:hover` |
+| `LayoutBuilder` | `ResizeObserver` / container query: larghezza del *contenitore*, non della finestra |
+| `Column(crossAxisAlignment: stretch)` | `align-items: stretch` (in una `Column` non è il default) |
+
+**Concetti nuovi**
+- **CORS e immagini.** Il browser carica un'immagine da un altro dominio solo se il server lo permette (o se si usa un `<img>` semplice). Ho controllato che `zamimg.com` risponda con `Access-Control-Allow-Origin: *` e l'ho visto funzionare in Chrome. Se un domani non fosse raggiungibile, l'app mostra un segnaposto e le righe non cambiano altezza.
+- **Nei test niente rete.** Il test runner è un vero Chrome: un `Image.network` farebbe richieste vere. Un provider (`itemIconsOnlineProvider`), spento nei test, lo evita. È lo stesso schema dei font (`useWebFontsProvider`): la dipendenza esterna è un'impostazione che i test sostituiscono.
+- **`Tooltip` accetta widget, non solo testo.** `richMessage` prende un `InlineSpan`, e un `WidgetSpan` può contenere qualsiasi widget: qui il `GameTooltip`. Posizione, ritardo (250 ms), chiusura e pressione lunga li gestisce il framework. Per l'accessibilità l'ho escluso dagli screen reader: il nome dell'oggetto è già accanto.
+- **`LayoutBuilder` e non `MediaQuery`** per le due colonne: `MediaQuery` dà la larghezza della finestra, `LayoutBuilder` quella che la schermata ha davvero. Per il banner della scheda uso ancora `MediaQuery` (al passo 10), che qui è un'approssimazione accettabile.
+- **Il compromesso della lista a due colonne**: con `ListView.builder` si costruiscono solo le schede visibili; con due colonne affiancate (`Row` di due `Column`) le costruisco tutte. Con poche decine di raid non cambia nulla, ma è una scelta consapevole.
+- **`Column` non allarga i figli.** In un `ListView` le card riempiono la larghezza; in una `Column` restano larghe quanto il loro contenuto, a meno di `crossAxisAlignment: stretch`. L'ho visto nell'anteprima: due card nella stessa colonna con larghezze diverse. Ora c'è un test che le confronta.
+
+**Domande possibili**
+- *"Come hai fatto i tooltip degli oggetti?"* → Il widget `Tooltip` di Material, con un widget mio come contenuto. I dati (statistiche, righe colorate) arrivano dal progetto React e sono inclusi nell'app. Col mouse compare al passaggio, sul telefono con la pressione lunga.
+- *"Perché i dati sono nell'app e non si chiedono a Wowhead?"* → Il backend accetta solo id; Wowhead non ha un'API pubblica stabile per i tooltip e un'app che dipende da uno script di terzi si rompe quando cambia. Costo: 371 KB in più nel bundle (circa 60 KB compressi), una volta sola.
+- *"Come hai deciso la grafica?"* → Ho cercato le tendenze e i template, e ho scelto di non importarne: nessuno era adatto e mi sarebbe costato coerenza e dipendenze. Ho aggiunto solo ciò che serviva: profondità al passaggio del mouse, colori di qualità, layout largo.
+- *"Come testi un hover?"* → Il test crea un mouse finto (`createGesture(kind: mouse)`), lo sposta sopra il testo, lascia passare 400 ms e controlla che il tooltip sia comparso; poi lo sposta via e controlla che sia sparito.
+
+**Limiti noti**: i tooltip sono in inglese (i dati vengono da lì). Le icone dipendono da un servizio esterno. La pressione lunga sul telefono l'ho testata solo con il test, non su un dispositivo vero. Nell'anteprima il banner della scheda mostra il centro dell'immagine (ritaglia la scritta del raid): è un difetto di taglio, non l'ho corretto.
