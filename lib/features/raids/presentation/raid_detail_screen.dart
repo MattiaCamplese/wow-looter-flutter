@@ -7,6 +7,7 @@ import '../../../app/theme/app_colors.dart';
 import '../../../core/api_client.dart';
 import '../../../core/class_colors.dart';
 import '../../../core/formatting.dart';
+import '../../../core/layout.dart';
 import '../../../core/widgets/app_badge.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/error_message.dart';
@@ -112,12 +113,24 @@ class RaidDetailScreen extends ConsumerWidget {
           error: error,
           onRetry: () => ref.invalidate(raidDetailProvider(raidId)),
         ),
-        data: (RaidDetail data) => Align(
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
-            child: _DetailBody(detail: data, canManage: managed != null),
-          ),
+        // Larghezza disponibile → una colonna o due (vedi `core/layout.dart`).
+        data: (RaidDetail data) => LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints constraints) {
+            final bool wide = constraints.maxWidth >= wideBreakpoint;
+            return Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: wide ? wideContentMaxWidth : contentMaxWidth,
+                ),
+                child: _DetailBody(
+                  detail: data,
+                  canManage: managed != null,
+                  wide: wide,
+                ),
+              ),
+            );
+          },
         ),
       ),
     );
@@ -125,9 +138,16 @@ class RaidDetailScreen extends ConsumerWidget {
 }
 
 class _DetailBody extends StatelessWidget {
-  const _DetailBody({required this.detail, required this.canManage});
+  const _DetailBody({
+    required this.detail,
+    required this.canManage,
+    required this.wide,
+  });
 
   final RaidDetail detail;
+
+  /// Schermo largo: due colonne (dati e azioni a sinistra, roster a destra).
+  final bool wide;
 
   /// Mostra il menu dello staff sulle righe del roster.
   final bool canManage;
@@ -140,58 +160,93 @@ class _DetailBody extends StatelessWidget {
     final String? notes = raid.notes;
     final String? leader = raid.createdByName;
 
+    // Prima colonna: di che raid si tratta e cosa può fare l'utente.
+    final List<Widget> info = <Widget>[
+      Text(
+        '${formatDate(raid.date)} · ${raid.startTime}',
+        style: text.titleLarge,
+      ),
+      if (title != null) ...<Widget>[
+        const SizedBox(height: 4),
+        Text(title, style: text.titleMedium),
+      ],
+      const SizedBox(height: 8),
+      Wrap(
+        spacing: 8,
+        runSpacing: 4,
+        children: <Widget>[
+          Chip(
+            visualDensity: VisualDensity.compact,
+            label: Text(raid.guildName ?? 'Community'),
+          ),
+          if (raid.closed)
+            const Chip(
+              visualDensity: VisualDensity.compact,
+              label: Text('Iscrizioni chiuse'),
+            ),
+          if (leader != null)
+            Chip(
+              visualDensity: VisualDensity.compact,
+              label: Text('Raid leader: $leader'),
+            ),
+        ],
+      ),
+      if (notes != null) ...<Widget>[const SizedBox(height: 12), Text(notes)],
+      const SizedBox(height: 16),
+      SignupPanel(detail: detail),
+      const SizedBox(height: 16),
+      LootPanel(detail: detail),
+    ];
+
+    // Seconda colonna: chi partecipa e cosa ha prenotato.
+    final List<Widget> roster = <Widget>[
+      for (final Role role in Role.values)
+        _RoleSection(
+          role: role,
+          entries: detail.acceptedFor(role),
+          slots: raid.slotsFor(role),
+          raidId: raid.id,
+          canManage: canManage,
+        ),
+      if (detail.others.isNotEmpty)
+        _OthersSection(
+          entries: detail.others,
+          raidId: raid.id,
+          canManage: canManage,
+        ),
+      ReservationsSection(reservations: detail.reservations),
+    ];
+
+    if (!wide) {
+      return ListView(
+        padding: const EdgeInsets.all(16),
+        children: <Widget>[...info, ...roster],
+      );
+    }
     return ListView(
       padding: const EdgeInsets.all(16),
       children: <Widget>[
-        Text(
-          '${formatDate(raid.date)} · ${raid.startTime}',
-          style: text.titleLarge,
-        ),
-        if (title != null) ...<Widget>[
-          const SizedBox(height: 4),
-          Text(title, style: text.titleMedium),
-        ],
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 4,
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Chip(
-              visualDensity: VisualDensity.compact,
-              label: Text(raid.guildName ?? 'Community'),
+            // `stretch`: in una `Column` i figli non si allargano da soli
+            // (nel `ListView` sì), e le card resterebbero larghe quanto il
+            // loro contenuto.
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: info,
+              ),
             ),
-            if (raid.closed)
-              const Chip(
-                visualDensity: VisualDensity.compact,
-                label: Text('Iscrizioni chiuse'),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: roster,
               ),
-            if (leader != null)
-              Chip(
-                visualDensity: VisualDensity.compact,
-                label: Text('Raid leader: $leader'),
-              ),
+            ),
           ],
         ),
-        if (notes != null) ...<Widget>[const SizedBox(height: 12), Text(notes)],
-        const SizedBox(height: 16),
-        SignupPanel(detail: detail),
-        const SizedBox(height: 16),
-        LootPanel(detail: detail),
-        for (final Role role in Role.values)
-          _RoleSection(
-            role: role,
-            entries: detail.acceptedFor(role),
-            slots: raid.slotsFor(role),
-            raidId: raid.id,
-            canManage: canManage,
-          ),
-        if (detail.others.isNotEmpty)
-          _OthersSection(
-            entries: detail.others,
-            raidId: raid.id,
-            canManage: canManage,
-          ),
-        ReservationsSection(reservations: detail.reservations),
       ],
     );
   }

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/routes.dart';
 import '../../../app/theme/app_colors.dart';
+import '../../../core/layout.dart';
 import '../../../core/widgets/brand.dart';
 import '../../../core/widgets/error_message.dart';
 import '../../../core/widgets/theme_toggle.dart';
@@ -72,26 +73,82 @@ class RaidsScreen extends ConsumerWidget {
               ),
             );
           }
-          // Su schermi larghi la lista resta una colonna centrata.
-          return Align(
-            alignment: Alignment.topCenter,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 720),
-              // `ListView.builder` costruisce solo le schede visibili:
-              // ≈ una lista virtualizzata (react-window). Il primo elemento è
-              // il titolo della pagina, gli altri sono i raid.
-              child: ListView.builder(
-                padding: const EdgeInsets.all(16),
-                itemCount: list.length + 1,
-                itemBuilder: (BuildContext context, int index) {
-                  if (index == 0) return const _PageTitle('Prossimi raid');
-                  return RaidCard(raid: list[index - 1]);
-                },
-              ),
-            ),
+          // `LayoutBuilder` dà la larghezza disponibile: da [wideBreakpoint] in
+          // su le schede vanno su due colonne, sotto restano una colonna.
+          return LayoutBuilder(
+            builder: (BuildContext context, BoxConstraints constraints) {
+              final bool wide = constraints.maxWidth >= wideBreakpoint;
+              return Align(
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: wide ? wideContentMaxWidth : contentMaxWidth,
+                  ),
+                  child: wide
+                      ? _TwoColumns(raids: list)
+                      : _OneColumn(raids: list),
+                ),
+              );
+            },
           );
         },
       ),
+    );
+  }
+}
+
+/// Una colonna: `ListView.builder` costruisce solo le schede visibili
+/// (≈ una lista virtualizzata, react-window). Il primo elemento è il titolo
+/// della pagina, gli altri sono i raid.
+class _OneColumn extends StatelessWidget {
+  const _OneColumn({required this.raids});
+
+  final List<Raid> raids;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView.builder(
+      padding: const EdgeInsets.all(16),
+      itemCount: raids.length + 1,
+      itemBuilder: (BuildContext context, int index) {
+        if (index == 0) return const _PageTitle('Prossimi raid');
+        return RaidCard(raid: raids[index - 1]);
+      },
+    );
+  }
+}
+
+/// Due colonne: i raid si alternano (1° a sinistra, 2° a destra…), così
+/// l'ordine per data si legge a zig-zag come su una griglia. Qui le schede
+/// non sono virtualizzate, ma i raid in programma sono poche decine.
+class _TwoColumns extends StatelessWidget {
+  const _TwoColumns({required this.raids});
+
+  final List<Raid> raids;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: <Widget>[
+        const _PageTitle('Prossimi raid'),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            for (final int column in <int>[0, 1]) ...<Widget>[
+              if (column == 1) const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  children: <Widget>[
+                    for (int i = column; i < raids.length; i += 2)
+                      RaidCard(raid: raids[i]),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+      ],
     );
   }
 }

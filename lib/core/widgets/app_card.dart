@@ -10,7 +10,12 @@ import '../../app/theme/app_colors.dart';
 /// Si fa a strati, dall'esterno: ombra → ritaglio ad angoli tondi → sfocatura
 /// di ciò che sta *dietro* (`BackdropFilter`) → fondo e bordo → contenuto.
 /// L'ombra sta fuori dal ritaglio, altrimenti verrebbe tagliata.
-class AppCard extends StatelessWidget {
+///
+/// Se è cliccabile ([onTap]) e il mouse ci passa sopra, si solleva di 3 px
+/// con ombra e bordo più marcati: è il `card-hover` del sito, che lì è una
+/// transizione CSS. Qui serve uno stato (`hover`), quindi un `StatefulWidget`
+/// e un `AnimatedContainer`, che anima da solo il passaggio tra due valori.
+class AppCard extends StatefulWidget {
   const AppCard({
     super.key,
     required this.child,
@@ -27,17 +32,29 @@ class AppCard extends StatelessWidget {
   final VoidCallback? onTap;
 
   @override
+  State<AppCard> createState() => _AppCardState();
+}
+
+class _AppCardState extends State<AppCard> {
+  bool _hover = false;
+
+  @override
   Widget build(BuildContext context) {
     final AppColors c = context.colors;
+    // Solo una card cliccabile si solleva: le altre sono contenitori.
+    final bool lifted = _hover && widget.onTap != null;
     const BorderRadius radius = BorderRadius.all(
       Radius.circular(AppColors.radiusCard),
     );
 
-    return Container(
-      margin: margin,
-      decoration: const BoxDecoration(
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 160),
+      curve: Curves.easeOut,
+      margin: widget.margin,
+      transform: Matrix4.translationValues(0, lifted ? -3 : 0, 0),
+      decoration: BoxDecoration(
         borderRadius: radius,
-        boxShadow: AppColors.shadowCard,
+        boxShadow: lifted ? AppColors.shadowCardHover : AppColors.shadowCard,
       ),
       child: ClipRRect(
         borderRadius: radius,
@@ -47,16 +64,18 @@ class AppCard extends StatelessWidget {
             decoration: BoxDecoration(
               color: c.surface,
               borderRadius: radius,
-              border: Border.all(color: c.border),
+              border: Border.all(color: lifted ? c.borderStrong : c.border),
             ),
             // `Material` serve a `InkWell` per disegnare l'onda.
             child: Material(
               type: MaterialType.transparency,
               child: InkWell(
-                onTap: onTap,
+                onTap: widget.onTap,
+                // `onHover` dice quando il mouse entra o esce dalla card.
+                onHover: (bool value) => setState(() => _hover = value),
                 borderRadius: radius,
                 hoverColor: c.primarySoft.withValues(alpha: 0.5),
-                child: Padding(padding: padding, child: child),
+                child: Padding(padding: widget.padding, child: widget.child),
               ),
             ),
           ),

@@ -125,6 +125,18 @@ class AppColors extends ThemeExtension<AppColors> {
     ),
   ];
 
+  /// Ombra di una card cliccabile con il mouse sopra: più ampia e profonda,
+  /// perché la card si è sollevata.
+  static const List<BoxShadow> shadowCardHover = <BoxShadow>[
+    BoxShadow(color: Color(0x4D000000), blurRadius: 3, offset: Offset(0, 2)),
+    BoxShadow(
+      color: Color(0xA6020617),
+      blurRadius: 32,
+      spreadRadius: -6,
+      offset: Offset(0, 14),
+    ),
+  ];
+
   /// Ombra profonda di finestre e pannelli.
   static const List<BoxShadow> shadowDialog = <BoxShadow>[
     BoxShadow(
