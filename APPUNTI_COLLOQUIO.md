@@ -90,3 +90,34 @@
 - *"Che differenza c'è fra `final` e `const`?"* → `final` = assegnato una volta sola, anche a runtime (≈ `const` di JS). `const` = valore noto già a compile-time, e le istanze uguali vengono condivise.
 - *"Dove eseguono i widget test?"* → Di solito su una VM Dart senza finestra (`flutter_tester`), veloce e senza browser. Con `--platform chrome` girano invece nel browser, con il motore grafico vero del web: è più lento, e per i test di logica e di widget il risultato è lo stesso. Per i test che confrontano immagini (golden) la differenza conta.
 - *"Hai mai trovato un bug in uno strumento che usavi?"* → Sì, questo: il test runner in Chrome su Windows. Ho letto la console del browser tramite CDP, ho individuato il 404 e ho ricondotto la causa a un controllo del percorso fatto con `path.fromUri`, che su Windows usa i backslash. Ho verificato la causa con una prova isolata prima di correggere una riga.
+
+### Passo 3: ossatura dell'app, tema e navigazione (2026-12-20)
+
+**Cosa abbiamo fatto**
+- Aggiunto `go_router` (`flutter pub add go_router`, ≈ `npm install react-router`).
+- Struttura **feature-first**: `lib/app/` (radice, tema, router) e `lib/features/<funzione>/presentation/` (schermate). Le altre cartelle (`data/`, `domain/`) si aggiungono alla feature quando servono, non prima.
+- Tema scuro con colore oro; schermata di login (finta) e segnaposto dei raid; test di navigazione.
+- Tolto il contatore di esempio e il suo test.
+
+**I file, con l'equivalente React/TS**
+
+| File | Equivalente | Note |
+|---|---|---|
+| `lib/main.dart` | `main.tsx` | solo `runApp(const WowLooterApp())` |
+| `lib/app/app.dart` | `App.tsx` con router e tema | `MaterialApp.router` ≈ `<RouterProvider>` + `ThemeProvider` |
+| `lib/app/router.dart` | definizione delle route di react-router | `GoRoute(path, builder)` ≈ `{ path, element }` |
+| `lib/app/theme.dart` | tema MUI / design tokens | `ColorScheme.fromSeed` genera la palette da un colore |
+| `login_screen.dart`, `raids_screen.dart` | componenti di pagina | `StatelessWidget`: niente stato, solo `build()` |
+
+**Concetti nuovi**
+- `StatelessWidget` ≈ function component senza `useState`. `build(BuildContext context)` ≈ il `return` del componente. `BuildContext` è la posizione del widget nell'albero e serve a trovare cose sopra di sé (`Theme.of(context)`, `context.go(...)`).
+- `late final GoRouter _router = buildRouter();` in `State`: creato una sola volta, alla prima lettura. ≈ `useRef`/`useMemo` con dipendenze vuote. Dentro `build()` verrebbe ricreato a ogni rebuild e la navigazione ripartirebbe da zero.
+- `abstract final class AppRoutes` con costanti statiche: contenitore di costanti che non si può istanziare né estendere. In TS sarebbe un oggetto `as const`.
+- `Column` ≈ `div` con `display:flex; flex-direction:column`. `ConstrainedBox(maxWidth: 420)` ≈ `max-width: 420px`: su schermi larghi il login non si allarga. `SizedBox(height: 8)` ≈ uno spazio (`margin`/`gap`) fisso.
+- Callback: `onPressed: () => context.go(...)` ≈ `onClick={() => navigate(...)}`.
+- Import relativi (`'../../../app/router.dart'`) dentro `lib/`, `package:wow_looter/...` nei test.
+
+**Domande possibili**
+- *"Perché feature-first e non cartelle per tipo?"* → Le modifiche toccano quasi sempre una funzione intera (schermata, dati, stato): se sta tutta in una cartella, si trova e si cancella insieme. Con `screens/`, `models/`, `services/` ogni modifica salta tra tre cartelle e le dipendenze tra funzioni diventano invisibili.
+- *"Perché `go_router` e non `Navigator`?"* → Il web ha URL: l'utente può ricaricare o incollare un link, e il ritorno da Battle.net arriva a un URL. `go_router` lega schermate e URL in modo dichiarativo. Con `Navigator` si gestisce una pila di pagine a mano.
+- *"Perché il router è creato da una funzione?"* → Una variabile globale conserverebbe la posizione tra un test e l'altro. Con la funzione ogni test parte da `/login`.
