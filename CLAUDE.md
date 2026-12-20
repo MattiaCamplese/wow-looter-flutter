@@ -18,6 +18,9 @@
 - Estensioni VS Code: `Dart-Code.dart-code` e `Dart-Code.flutter`.
 - `flutter doctor`: Chrome ok, Visual Studio Build Tools 2026 ok (anche Windows desktop funziona). Android assente, non serve.
 - Target della demo: web in Chrome. Il login Battle.net torna a un URL `http://localhost:<porta>`, quindi il web è il target naturale.
+- **Smart App Control di Windows è attivo** e blocca `flutter_tester.exe` (non firmato), quindi `flutter test` fallisce in locale. Anche `flutter test --platform chrome` va in timeout. Decisione dell'utente in sospeso.
+- Material si importa da `package:material_ui/material_ui.dart`: `package:flutter/material.dart` è deprecato dalla 3.47.
+- Se `flutter` non è nel PATH della shell di Claude, anteporre `$env:Path = "C:\Users\Matti\develop\flutter\bin;$env:Path"`.
 
 ## L'app: WoW Looter (idea confermata il 2026-12-20)
 - **Client Flutter del backend esistente** `MattiaCamplese/wow-looter` (copia locale in `C:\Users\Matti\Desktop\Wow Looter\wow-looter`): Hono + Drizzle + Neon (Postgres), deploy su Vercel. Lì ci sono anche un frontend React e un bot Discord. Le API sono documentate in `backend/README.md` di quel repo.
@@ -37,4 +40,7 @@
 
 ## Comandi
 - `flutter doctor -v`: controlla l'SDK e le toolchain.
+- `flutter analyze`: lint + controllo dei tipi (≈ ESLint + `tsc --noEmit`).
+- `flutter test`: unit e widget test (oggi bloccato da Smart App Control, vedi sopra).
+- `flutter run -d web-server --web-port 5000`: serve l'app su http://localhost:5000 senza aprire Chrome.
 - `flutter run -d chrome --web-port 5000 --dart-define=API_URL=https://wow-looter-backend.vercel.app`: avvia l'app in Chrome (comando previsto, da confermare quando c'è il progetto).

@@ -50,3 +50,37 @@
 **Domande possibili**
 - *"Perché l'app non chiama direttamente la Blizzard API?"* → Per ottenere il token serve il client secret, e in un'app web (o mobile) tutto ciò che è nel bundle si può leggere. Lo scambio OAuth lo fa il backend, che all'app restituisce solo un suo token Bearer. È il pattern "backend for frontend".
 - *"Cosa controlla `flutter doctor`?"* → Che l'SDK sia integro e quali toolchain di piattaforma ci sono (Chrome per il web, Visual Studio per Windows, Android SDK, Xcode su Mac). Non c'è un equivalente in npm, perché lì la piattaforma di destinazione è sempre il browser o Node.
+
+### Passo 2: `flutter create` e i file generati (2026-12-20)
+
+**Cosa abbiamo fatto**
+- `flutter create --project-name wow_looter --platforms web .`: lo scheletro del progetto, solo per il web. Windows si aggiunge in seguito con `flutter create --platforms windows .`.
+- `flutter analyze`: nessun problema.
+- `flutter test`: **bloccato da Windows** (vedi "Problema aperto" più sotto).
+
+**I file, con l'equivalente React/TS**
+
+| File | Equivalente | A cosa serve |
+|---|---|---|
+| `pubspec.yaml` | `package.json` | nome, versione, dipendenze (`dependencies` / `dev_dependencies`), asset |
+| `pubspec.lock` | `package-lock.json` | versioni esatte risolte. Per un'app va committato |
+| `analysis_options.yaml` | `.eslintrc` | attiva le regole di `flutter_lints` usate da `flutter analyze` |
+| `lib/main.dart` | `main.tsx` | `main()` chiama `runApp(const MyApp())` ≈ `createRoot(el).render(<App />)` |
+| `web/index.html` | `index.html` di Vite | la pagina che carica `flutter_bootstrap.js`, il quale avvia l'app |
+| `test/widget_test.dart` | test con React Testing Library | `pumpWidget` ≈ `render`, `find.text` ≈ `screen.getByText`, `tester.tap` ≈ `userEvent.click` |
+| `.metadata` | nessuno | dati interni di Flutter per le migrazioni del progetto. Non si tocca |
+
+**Concetti di Dart visti nell'app contatore**
+- `StatefulWidget` + `State` + `setState(() => _counter++)` ≈ `const [counter, setCounter] = useState(0)`. Differenza: lo stato è un campo di una classe e `setState` dice a Flutter di rieseguire `build()`.
+- `_counter`: il trattino basso rende il membro **privato alla libreria (al file)**, non alla classe. In TS non c'è un equivalente esatto (`private` vale per la classe, e solo a compile-time).
+- `const MyApp({super.key, required this.title})`: parametri **nominati** tra graffe, `required` li rende obbligatori ≈ props con destrutturazione. Con `const` Flutter può riusare l'istanza senza ricostruirla.
+- `mainAxisAlignment: .center`: è una **dot shorthand** (Dart 3.10+): il tipo `MainAxisAlignment` si ricava dal parametro, quindi basta scrivere `.center`. In TS il caso più vicino è un union di stringhe (`'center'`), ma qui resta un valore tipizzato.
+- `import 'package:material_ui/material_ui.dart'`: dalla 3.47 Material è un **pacchetto separato** da pub.dev, e `package:flutter/material.dart` è deprecato. Quasi tutti i tutorial usano ancora il vecchio import.
+
+**Problema aperto: i test**
+- Smart App Control (Windows 11) è attivo e blocca `flutter_tester.exe`, che non è firmato. È il motore che esegue i test fuori dal browser. Smart App Control non permette eccezioni per singoli file.
+- Anche `flutter test --platform chrome` non parte: va in timeout dopo 3 minuti.
+
+**Domande possibili**
+- *"Perché nel widget test c'è `await tester.pump()` dopo il tap?"* → Nei test Flutter non disegna da solo i frame: `pump()` ne esegue uno, e così `build()` riflette il nuovo stato. Rispetto a React Testing Library il controllo sul tempo è più esplicito.
+- *"Che differenza c'è fra `final` e `const`?"* → `final` = assegnato una volta sola, anche a runtime (≈ `const` di JS). `const` = valore noto già a compile-time, e le istanze uguali vengono condivise.
