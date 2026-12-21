@@ -9,6 +9,7 @@ class CurrentUser {
     required this.name,
     required this.isPlayer,
     this.staffRole,
+    this.isDemo = false,
   });
 
   factory CurrentUser.fromJson(Map<String, dynamic> json) {
@@ -19,6 +20,8 @@ class CurrentUser {
       name: (isPlayer ? json['name'] : json['username']) as String,
       isPlayer: isPlayer,
       staffRole: isPlayer ? null : json['role'] as String?,
+      // Solo l'ospite della demo ha `"demo": true`; negli altri manca.
+      isDemo: json['demo'] == true,
     );
   }
 
@@ -30,6 +33,10 @@ class CurrentUser {
 
   /// `admin` o `superadmin` per lo staff, `null` per un giocatore.
   final String? staffRole;
+
+  /// Ospite della demo: un giocatore in sola lettura. Vede raid e roster,
+  /// ma il backend rifiuta iscrizioni e prenotazioni.
+  final bool isDemo;
 
   bool get isStaff => !isPlayer;
   bool get isSuperadmin => staffRole == 'superadmin';

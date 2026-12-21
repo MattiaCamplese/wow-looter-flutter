@@ -583,3 +583,29 @@
 - *"Come testi un hover?"* → Il test crea un mouse finto (`createGesture(kind: mouse)`), lo sposta sopra il testo, lascia passare 400 ms e controlla che il tooltip sia comparso; poi lo sposta via e controlla che sia sparito.
 
 **Limiti noti**: i tooltip sono in inglese (i dati vengono da lì). Le icone dipendono da un servizio esterno. La pressione lunga sul telefono l'ho testata solo con il test, non su un dispositivo vero. Nell'anteprima il banner della scheda mostra il centro dell'immagine (ritaglia la scritta del raid): è un difetto di taglio, non l'ho corretto.
+
+### Passo 13: accesso come ospite (demo in sola lettura) (2026-12-21)
+
+**Cosa abbiamo fatto**
+- Sotto "Accedi con Battle.net" c'è **"Entra come ospite (sola lettura)"**. Chiama `POST /api/auth/demo`, che il backend aveva già per il sito React, e apre la sessione con il token che riceve. Serve al colloquio: chi guarda l'app la può provare senza un account Battle.net.
+- `AuthRepository.loginDemo()`. Le tre chiamate di accesso (staff, primo accesso Battle.net, demo) rispondono tutte con `accessToken`, quindi il controllo del token ora sta in un metodo privato, `_tokenFrom`, invece di essere ripetuto tre volte.
+- `CurrentUser.isDemo` (da `"demo": true` in `/auth/me`). Il pannello iscrizione mostra una frase al posto dei pulsanti e il pannello loot sparisce: non mostro azioni che il backend rifiuterebbe con un 403.
+- 5 test: due sul repository (URL e metodo; demo spenta = `ApiException` con 404), uno sul modello, due widget test (l'ospite entra e non vede pulsanti; con la demo spenta l'errore si vede e si può riprovare).
+
+**Perché il pulsante è un widget a parte (`_DemoLoginButton`)**
+Ha bisogno di uno stato locale: richiesta in corso e messaggio d'errore. Se lo mettevo in `LoginScreen`, tutta la schermata diventava `ConsumerStatefulWidget` solo per un pulsante. Così `LoginScreen` resta senza stato e lo stato vive dove serve. ≈ in React, estrarre un componente perché i suoi `useState` non facciano ri-renderizzare il genitore.
+
+**Equivalenti React/TS**
+
+| Flutter | React |
+|---|---|
+| `ConsumerStatefulWidget` + `setState` per `_busy` / `_error` | componente con due `useState` |
+| `onPressed: _busy ? null : _enter` | `disabled={busy}` |
+| `if (!mounted) return;` dopo un `await` | il controllo "componente ancora montato" (o l'`AbortController`) in un `useEffect` |
+| `ref.read(sessionProvider.notifier).signIn(token)` | `useSession.getState().login(token)` in Zustand |
+
+**La sicurezza non sta nel client.** Nascondere i pulsanti è una cortesia verso l'utente, non una protezione. Il token demo ha `demo: true` e il middleware del backend rifiuta ogni scrittura: anche chiamando l'API a mano non si modifica niente.
+
+**Domande possibili**
+- *"Se un utente demo chiama l'API di iscrizione a mano?"* → Il backend risponde 403 "Account demo: solo lettura". Il client nasconde i pulsanti solo per non mostrare azioni che fallirebbero. I permessi li decide il server.
+- *"Perché `if (!mounted) return;`?"* → Dopo un `await` la schermata può essere già sparita (l'utente è andato altrove). Chiamare `setState` su uno `State` smontato è un errore. In caso di successo non serve: si chiama `signIn` sul provider, non `setState`, e il router cambia pagina.

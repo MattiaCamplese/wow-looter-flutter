@@ -14,6 +14,7 @@ caso reale. Non è affiliato a Blizzard Entertainment.
 
 - **Accesso con Battle.net.** L'OAuth lo fa il backend: l'app non contiene nessun
   segreto Blizzard. Al primo accesso si sceglie il personaggio.
+- **Accesso come ospite**: un clic, nessun account, sola lettura (per provare l'app).
 - **Raid**: elenco dei prossimi 90 giorni con banner, posti per ruolo e il tuo stato;
   dettaglio con il roster, i nomi nel colore della classe.
 - **Iscrizione**: tank, healer, DPS, forse, panchina, assente, ritiro.
