@@ -22,7 +22,8 @@ class RaidsScreen extends ConsumerWidget {
   /// mostra già (con "Riprova"), e dentro `onRefresh` resterebbe non gestito.
   Future<void> _refresh(WidgetRef ref) async {
     try {
-      await ref.refresh(upcomingRaidsProvider.future);
+      ref.invalidate(upcomingRaidsProvider);
+      await ref.read(upcomingRaidsProvider.future);
     } on Object {
       // L'errore lo mostra `raids.when`.
     }

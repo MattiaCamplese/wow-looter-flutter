@@ -669,5 +669,5 @@ Ha bisogno di uno stato locale: richiesta in corso e messaggio d'errore. Se lo m
 **Equivalenti React/TS**: non c'è un componente nativo. In React si usa una libreria (`react-simple-pull-to-refresh`) o la si scrive con gli eventi `touchstart/touchmove`. In Flutter il widget è già nella libreria Material, e funziona con qualunque lista scorrevole che sta sotto di lui (`ScrollNotification` che risalgono l'albero).
 
 **Domande possibili**
-- *"Perché `ref.refresh(provider.future)` e non `ref.invalidate`?"* → `invalidate` segna il provider come da rifare ma ritorna subito; `refresh` ritorna il nuovo `Future`, e `onRefresh` deve aspettarlo per sapere quando togliere la rotellina.
+- *"Perché `invalidate` e poi `await ref.read(provider.future)`?"* → `invalidate` segna il provider come da rifare ma ritorna subito; `onRefresh` deve però aspettare la nuova risposta per sapere quando togliere la rotellina, quindi leggo il `Future` subito dopo. (`ref.refresh` fa le due cose insieme, ma l'analyzer protesta se non si usa il valore restituito.)
 - *"Come hai testato un gesto?"* → `tester.drag(find.byType(ListView), Offset(0, 300))` simula il dito. Poi controllo sul backend finto che sia partita una seconda richiesta. Lo schermo di prova è basso perché la soglia del gesto è un quarto dell'altezza.

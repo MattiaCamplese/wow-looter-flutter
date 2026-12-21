@@ -34,7 +34,8 @@ class RaidDetailScreen extends ConsumerWidget {
   /// l'elenco, un errore non si rilancia: lo mostra `detail.when`.
   Future<void> _refresh(WidgetRef ref) async {
     try {
-      await ref.refresh(raidDetailProvider(raidId).future);
+      ref.invalidate(raidDetailProvider(raidId));
+      await ref.read(raidDetailProvider(raidId).future);
     } on Object {
       // L'errore lo mostra `detail.when`.
     }
