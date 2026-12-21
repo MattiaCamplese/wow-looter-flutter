@@ -26,6 +26,12 @@ caso reale. Non è affiliato a Blizzard Entertainment.
 - **Due temi** ispirati al sito: *Lich King* (blu) e *Deathwing* (arancio), schermi stretti
   (da 320 px) e larghi (due colonne da 900 px).
 
+## Online
+
+**https://mattiacamplese.github.io/wow-looter-flutter/**: si entra come ospite (sola lettura).
+Si aggiorna da sola a ogni push su main (`.github/workflows/pages.yml`).
+Il login Battle.net funziona solo in locale (vedi `lib/core/config.dart`).
+
 ## Stack
 
 | Cosa | Con cosa |
