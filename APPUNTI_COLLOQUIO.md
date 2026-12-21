@@ -609,3 +609,16 @@ Ha bisogno di uno stato locale: richiesta in corso e messaggio d'errore. Se lo m
 **Domande possibili**
 - *"Se un utente demo chiama l'API di iscrizione a mano?"* → Il backend risponde 403 "Account demo: solo lettura". Il client nasconde i pulsanti solo per non mostrare azioni che fallirebbero. I permessi li decide il server.
 - *"Perché `if (!mounted) return;`?"* → Dopo un `await` la schermata può essere già sparita (l'utente è andato altrove). Chiamare `setState` su uno `State` smontato è un errore. In caso di successo non serve: si chiama `signIn` sul provider, non `setState`, e il router cambia pagina.
+
+### Passo 14: versione online su GitHub Pages (2026-12-21)
+
+**Cosa abbiamo fatto**
+- Un secondo workflow (`.github/workflows/pages.yml`): a ogni push su main compila l'app per il web e la pubblica su `https://mattiacamplese.github.io/wow-looter-flutter/`.
+- `--base-href /wow-looter-flutter/`: il sito non sta nella radice del dominio, e senza questo `index.html` cercherebbe gli script nel posto sbagliato. ≈ `base` in `vite.config.ts`.
+- `404.html` uguale a `index.html`: Pages non conosce le rotte di Flutter. Aprendo `/wow-looter-flutter/raids/<id>` serve la 404, che però carica l'app, e go_router apre la pagina giusta. Lo stesso trucco si usa con React Router su Pages.
+- `BNET_LOGIN=false` solo nella versione online. Il backend, dopo Battle.net, rimanda a `<origine>/auth/bnet` senza il percorso del sito, quindi online il ritorno finirebbe su una pagina inesistente. Online si entra come ospite; in locale non cambia niente.
+- Lato backend serve `https://mattiacamplese.github.io` in `FRONTEND_URL`, altrimenti il browser blocca le chiamate per CORS.
+
+**Domande possibili**
+- *"Come la pubblichi?"* → GitHub Actions: compila con `flutter build web` e carica la cartella `build/web` su Pages. Sono file statici (HTML, JS, WebAssembly e asset): non serve un server Node.
+- *"Cos'è `bool.fromEnvironment`?"* → Una costante risolta in compilazione, come `API_URL`. ≈ `import.meta.env` di Vite. Essendo `const`, il compilatore elimina anche il ramo che non serve.
