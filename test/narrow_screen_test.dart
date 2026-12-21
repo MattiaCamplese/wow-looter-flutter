@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:wow_looter/features/raids/application/raids_providers.dart';
+
 // Si riusano i backend finti degli altri test (solo quelli, non i loro test).
 import 'bnet_setup_test.dart' show FakeBackend, avviaSuRitorno;
 import 'loot_test.dart' show LootBackend;
@@ -21,6 +23,17 @@ const List<double> larghezze = <double>[320, 360, 412];
 Future<void> conTesto(WidgetTester tester) async {
   tester.platformDispatcher.textScaleFactorTestValue = 0.6;
   addTearDown(tester.platformDispatcher.clearAllTestValues);
+}
+
+/// Passa alla scheda "Loot" del dettaglio (sul telefono è separata dal roster).
+Future<void> apriSchedaLoot(WidgetTester tester) async {
+  await tester.tap(
+    find.descendant(
+      of: find.byType(SegmentedButton<DetailTab>),
+      matching: find.text('Loot'),
+    ),
+  );
+  await tester.pumpAndSettle();
 }
 
 void main() {
@@ -69,6 +82,7 @@ void main() {
         await tester.tap(find.text('Molten Core'));
         await tester.pumpAndSettle();
         expect(find.text('La tua iscrizione'), findsOneWidget);
+        await apriSchedaLoot(tester);
         expect(find.text('Il tuo loot'), findsOneWidget);
       });
 
@@ -81,6 +95,7 @@ void main() {
         );
         await tester.tap(find.text('Molten Core'));
         await tester.pumpAndSettle();
+        await apriSchedaLoot(tester);
         await tester.ensureVisible(find.text('Modifica'));
         await tester.tap(find.text('Modifica'));
         await tester.pumpAndSettle();

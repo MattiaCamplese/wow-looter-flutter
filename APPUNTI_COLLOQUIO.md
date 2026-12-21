@@ -671,3 +671,25 @@ Ha bisogno di uno stato locale: richiesta in corso e messaggio d'errore. Se lo m
 **Domande possibili**
 - *"Perché `invalidate` e poi `await ref.read(provider.future)`?"* → `invalidate` segna il provider come da rifare ma ritorna subito; `onRefresh` deve però aspettare la nuova risposta per sapere quando togliere la rotellina, quindi leggo il `Future` subito dopo. (`ref.refresh` fa le due cose insieme, ma l'analyzer protesta se non si usa il valore restituito.)
 - *"Come hai testato un gesto?"* → `tester.drag(find.byType(ListView), Offset(0, 300))` simula il dito. Poi controllo sul backend finto che sia partita una seconda richiesta. Lo schermo di prova è basso perché la soglia del gesto è un quarto dell'altezza.
+
+### Passo 18: il dettaglio del raid come sul sito (2026-12-21)
+
+**Cosa abbiamo fatto**
+- **Intestazione con l'immagine** (`_RaidHero`): lo sfondo del raid con sopra data, titolo e chip (Community, "Iscrizioni chiuse", raid leader), come l'intestazione di `EventDialog` nel frontend React. Il banner della lista (`RaidBanner`) è stato reso pubblico e riusato: un widget, due usi.
+- **Interruttore Roster / Loot** sul telefono: il roster ha fino a 40 righe e il loot sta sotto, quindi prima era una colonna lunghissima. Ora c'è un `SegmentedButton` e si vede una cosa alla volta. La mia iscrizione resta sempre sopra, visibile.
+- Da 900 px in su resta il layout a due colonne (iscrizione e loot a sinistra, roster a destra): lì lo spazio c'è e non serve nascondere niente.
+- La scheda scelta sta in un provider (`detailTabProvider`), non in uno `State` locale: andando a "Scegli gli oggetti" e tornando indietro la pagina si ricostruisce, e con uno stato locale si ripartirebbe sempre da "Roster".
+
+**Equivalenti React/TS**
+
+| Flutter | React |
+|---|---|
+| `SegmentedButton<DetailTab>` + `enum` | le `Tabs` di shadcn/ui con `useState<"roster" \| "loot">` |
+| `Notifier` + `NotifierProvider` | uno store Zustand con una proprietà e un setter |
+| `Stack` + `Positioned.fill` | `relative` con figli `absolute inset-0` |
+| `ClipRRect` | `rounded-2xl overflow-hidden` |
+
+**Domande possibili**
+- *"Perché lo stato della scheda non è nel widget?"* → Il widget del dettaglio viene smontato quando si apre la scelta del loot (è un'altra rotta) e ricostruito al ritorno: uno stato locale andrebbe perso. Un provider vive finché vive l'app.
+- *"Perché non due `TabBar` con `TabBarView`?"* → Il `TabBarView` ha uno scroll suo, e dentro un `ListView` che scorre già servirebbe un `NestedScrollView`. L'interruttore con un `if` è più semplice e basta per due schede.
+- *"Come hai evitato di rompere i test?"* → Il pannello del loot ora sta nella seconda scheda: i test che lo cercano passano prima dal tocco su "Loot". L'ho messo in una funzione sola (`apriDettaglio`), non in ogni test.

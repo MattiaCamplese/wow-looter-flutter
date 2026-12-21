@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 
+import 'package:wow_looter/features/raids/application/raids_providers.dart';
 import 'package:wow_looter/features/raids/presentation/item_widgets.dart';
 
 import 'support/raid_fixtures.dart';
@@ -98,9 +99,18 @@ class LootBackend extends FakeRaidsBackend {
   }
 }
 
+/// Apre il dettaglio e passa alla scheda "Loot": sul telefono roster e loot
+/// sono due schede, e il pannello del loot si vede solo nella seconda.
 Future<void> apriDettaglio(WidgetTester tester, LootBackend backend) async {
   await avviaConRaid(tester, backend);
   await tester.tap(find.text('Molten Core'));
+  await tester.pumpAndSettle();
+  await tester.tap(
+    find.descendant(
+      of: find.byType(SegmentedButton<DetailTab>),
+      matching: find.text('Loot'),
+    ),
+  );
   await tester.pumpAndSettle();
 }
 
