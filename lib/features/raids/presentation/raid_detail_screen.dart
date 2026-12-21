@@ -20,6 +20,7 @@ import '../domain/permissions.dart';
 import '../domain/raid.dart';
 import 'labels.dart';
 import 'loot_panel.dart';
+import 'raid_card.dart' show RaidBanner;
 import 'roster_menu.dart';
 import 'signup_panel.dart';
 import 'wow_images.dart';
@@ -152,7 +153,7 @@ class RaidDetailScreen extends ConsumerWidget {
   }
 }
 
-class _DetailBody extends StatelessWidget {
+class _DetailBody extends ConsumerWidget {
   const _DetailBody({
     required this.detail,
     required this.canManage,
@@ -168,52 +169,24 @@ class _DetailBody extends StatelessWidget {
   final bool canManage;
 
   @override
-  Widget build(BuildContext context) {
-    final TextTheme text = Theme.of(context).textTheme;
+  Widget build(BuildContext context, WidgetRef ref) {
     final Raid raid = detail.raid;
-    final String? title = raid.title;
     final String? notes = raid.notes;
-    final String? leader = raid.createdByName;
 
-    // Prima colonna: di che raid si tratta e cosa può fare l'utente.
+    // Intestazione con l'immagine del raid, come quella del sito.
+    final Widget hero = Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: _RaidHero(raid: raid),
+    );
+
+    // Dati e azioni: note, la mia iscrizione.
     final List<Widget> info = <Widget>[
-      Text(
-        '${formatDate(raid.date)} · ${raid.startTime}',
-        style: text.titleLarge,
-      ),
-      if (title != null) ...<Widget>[
-        const SizedBox(height: 4),
-        Text(title, style: text.titleMedium),
-      ],
-      const SizedBox(height: 8),
-      Wrap(
-        spacing: 8,
-        runSpacing: 4,
-        children: <Widget>[
-          Chip(
-            visualDensity: VisualDensity.compact,
-            label: Text(raid.guildName ?? 'Community'),
-          ),
-          if (raid.closed)
-            const Chip(
-              visualDensity: VisualDensity.compact,
-              label: Text('Iscrizioni chiuse'),
-            ),
-          if (leader != null)
-            Chip(
-              visualDensity: VisualDensity.compact,
-              label: Text('Raid leader: $leader'),
-            ),
-        ],
-      ),
-      if (notes != null) ...<Widget>[const SizedBox(height: 12), Text(notes)],
-      const SizedBox(height: 16),
+      if (notes != null) ...<Widget>[Text(notes), const SizedBox(height: 16)],
       SignupPanel(detail: detail),
       const SizedBox(height: 16),
-      LootPanel(detail: detail),
     ];
 
-    // Seconda colonna: chi partecipa e cosa ha prenotato.
+    // Chi partecipa, per ruolo.
     final List<Widget> roster = <Widget>[
       for (final Role role in Role.values)
         _RoleSection(
@@ -229,20 +202,39 @@ class _DetailBody extends StatelessWidget {
           raidId: raid.id,
           canManage: canManage,
         ),
+    ];
+
+    // Il loot: la mia prenotazione e quelle di tutti.
+    final List<Widget> loot = <Widget>[
+      LootPanel(detail: detail),
+      const SizedBox(height: 16),
       ReservationsSection(reservations: detail.reservations),
     ];
 
     if (!wide) {
+      // Sul telefono una colonna sola sarebbe lunghissima (il roster ha fino
+      // a 40 righe): un interruttore sceglie se vedere roster o loot.
+      final DetailTab tab = ref.watch(detailTabProvider);
       return ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(16),
-        children: <Widget>[...info, ...roster],
+        children: <Widget>[
+          hero,
+          ...info,
+          _TabSwitch(
+            selected: tab,
+            onChanged: ref.read(detailTabProvider.notifier).select,
+          ),
+          const SizedBox(height: 16),
+          ...(tab == DetailTab.roster ? roster : loot),
+        ],
       );
     }
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(16),
       children: <Widget>[
+        hero,
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
@@ -252,7 +244,7 @@ class _DetailBody extends StatelessWidget {
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: info,
+                children: <Widget>[...info, ...loot],
               ),
             ),
             const SizedBox(width: 16),
@@ -265,6 +257,117 @@ class _DetailBody extends StatelessWidget {
           ],
         ),
       ],
+    );
+  }
+}
+
+/// Immagine del raid con sopra data, titolo e chip: l'intestazione della
+/// scheda del raid sul sito. Il testo è bianco su una sfumatura scura:
+/// si legge su qualunque immagine.
+class _RaidHero extends StatelessWidget {
+  const _RaidHero({required this.raid});
+
+  final Raid raid;
+
+  @override
+  Widget build(BuildContext context) {
+    final TextTheme text = Theme.of(context).textTheme;
+    final String? title = raid.title;
+    final String? leader = raid.createdByName;
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(16),
+      // `Stack`: l'immagine e la sfumatura riempiono (`Positioned.fill`) lo
+      // spazio che il testo, l'unico figlio "normale", decide da solo.
+      // ≈ `position: relative` con figli `absolute inset-0`.
+      child: Stack(
+        children: <Widget>[
+          Positioned.fill(child: RaidBanner(raidId: raid.raidId)),
+          const Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: <Color>[Color(0x00000000), Color(0xCC000000)],
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 56, 16, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  '${formatDate(raid.date)} · ${raid.startTime}',
+                  style: text.titleLarge?.copyWith(color: Colors.white),
+                ),
+                if (title != null) ...<Widget>[
+                  const SizedBox(height: 4),
+                  Text(
+                    title,
+                    style: text.titleMedium?.copyWith(color: Colors.white),
+                  ),
+                ],
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: <Widget>[
+                    Chip(
+                      visualDensity: VisualDensity.compact,
+                      label: Text(raid.guildName ?? 'Community'),
+                    ),
+                    if (raid.closed)
+                      const Chip(
+                        visualDensity: VisualDensity.compact,
+                        label: Text('Iscrizioni chiuse'),
+                      ),
+                    if (leader != null)
+                      Chip(
+                        visualDensity: VisualDensity.compact,
+                        label: Text('Raid leader: $leader'),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// L'interruttore Roster / Loot. `SegmentedButton` = pulsanti a scelta
+/// singola (≈ le `Tabs` di shadcn/ui); la scelta sta nel provider.
+class _TabSwitch extends StatelessWidget {
+  const _TabSwitch({required this.selected, required this.onChanged});
+
+  final DetailTab selected;
+  final ValueChanged<DetailTab> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return SegmentedButton<DetailTab>(
+      // Occupa tutta la larghezza, come le schede del sito sul telefono.
+      expandedInsets: EdgeInsets.zero,
+      showSelectedIcon: false,
+      segments: const <ButtonSegment<DetailTab>>[
+        ButtonSegment<DetailTab>(
+          value: DetailTab.roster,
+          icon: Icon(Icons.groups_outlined),
+          label: Text('Roster'),
+        ),
+        ButtonSegment<DetailTab>(
+          value: DetailTab.loot,
+          icon: Icon(Icons.diamond_outlined),
+          label: Text('Loot'),
+        ),
+      ],
+      selected: <DetailTab>{selected},
+      onSelectionChanged: (Set<DetailTab> tabs) => onChanged(tabs.first),
     );
   }
 }

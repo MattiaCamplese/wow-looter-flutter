@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:wow_looter/features/auth/application/session_controller.dart';
+import 'package:wow_looter/features/raids/application/raids_providers.dart';
 
 import 'support/raid_fixtures.dart';
 import 'support/raids_app.dart';
@@ -91,6 +92,33 @@ void main() {
 
     expect(backend.count('GET', '/api/events'), 2);
     expect(find.text('Molten Core'), findsOneWidget);
+  });
+
+  testWidgets('dettaglio sul telefono: interruttore Roster / Loot', (
+    WidgetTester tester,
+  ) async {
+    final backend = FakeRaidsBackend(risposteNormali);
+    await avviaConRaid(tester, backend);
+    await tester.tap(find.text('Molten Core'));
+    await tester.pumpAndSettle();
+
+    // All'inizio c'è il roster, e il pannello del loot non si vede.
+    expect(find.text('Tank (1/2)'), findsOneWidget);
+    expect(find.text('Il tuo loot'), findsNothing);
+
+    final Finder interruttore = find.byType(SegmentedButton<DetailTab>);
+    await tester.tap(
+      find.descendant(of: interruttore, matching: find.text('Loot')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Il tuo loot'), findsOneWidget);
+    expect(find.text('Tank (1/2)'), findsNothing);
+
+    await tester.tap(
+      find.descendant(of: interruttore, matching: find.text('Roster')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Tank (1/2)'), findsOneWidget);
   });
 
   testWidgets('tirando l\'elenco verso il basso i raid si rileggono', (

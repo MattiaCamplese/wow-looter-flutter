@@ -46,7 +46,7 @@ class RaidCard extends StatelessWidget {
                 if (showBanner)
                   SizedBox(
                     width: width >= 640 ? 144 : 112,
-                    child: _Banner(raidId: raid.raidId),
+                    child: RaidBanner(raidId: raid.raidId),
                   ),
                 Expanded(
                   child: Padding(
@@ -137,8 +137,8 @@ class RaidCard extends StatelessWidget {
 /// scritte): il banner con il nome, ritagliato in uno spazio stretto,
 /// mostrava solo un pezzo della scritta ("TEN" di Molten Core). Il banner
 /// incluso nell'app resta come riserva: offline, nei test, se non carica.
-class _Banner extends ConsumerWidget {
-  const _Banner({required this.raidId});
+class RaidBanner extends ConsumerWidget {
+  const RaidBanner({super.key, required this.raidId});
 
   final String raidId;
 

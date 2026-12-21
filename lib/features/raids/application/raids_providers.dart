@@ -42,3 +42,21 @@ final raidDetailProvider = FutureProvider.autoDispose
           ref.watch(raidsRepositoryProvider).fetchDetail(id),
       retry: (int retryCount, Object error) => null,
     );
+
+/// Le due schede del dettaglio di un raid sul telefono.
+enum DetailTab { roster, loot }
+
+/// Quale scheda è aperta nel dettaglio. Sta in un provider e non in uno
+/// `State` locale perché, andando a "Scegli gli oggetti" e tornando, la
+/// pagina del dettaglio viene ricostruita: con uno `State` si ripartirebbe
+/// sempre da "Roster". ≈ uno `useState` che sopravvive allo smontaggio (uno
+/// store Zustand). È una sola scelta per tutti i raid: l'ultima fatta.
+class DetailTabController extends Notifier<DetailTab> {
+  @override
+  DetailTab build() => DetailTab.roster;
+
+  void select(DetailTab tab) => state = tab;
+}
+
+final NotifierProvider<DetailTabController, DetailTab> detailTabProvider =
+    NotifierProvider<DetailTabController, DetailTab>(DetailTabController.new);
