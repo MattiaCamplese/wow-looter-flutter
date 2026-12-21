@@ -18,6 +18,17 @@ import 'raid_card.dart';
 class RaidsScreen extends ConsumerWidget {
   const RaidsScreen({super.key});
 
+  /// Rilegge i raid dal server. Un errore non si rilancia: la schermata lo
+  /// mostra già (con "Riprova"), e dentro `onRefresh` resterebbe non gestito.
+  Future<void> _refresh(WidgetRef ref) async {
+    try {
+      ref.invalidate(upcomingRaidsProvider);
+      await ref.read(upcomingRaidsProvider.future);
+    } on Object {
+      // L'errore lo mostra `raids.when`.
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AsyncValue<List<Raid>> raids = ref.watch(upcomingRaidsProvider);
@@ -73,23 +84,28 @@ class RaidsScreen extends ConsumerWidget {
               ),
             );
           }
+          // `RefreshIndicator`: tirando la lista verso il basso si aggiorna
+          // (il gesto "pull to refresh" delle app da telefono).
           // `LayoutBuilder` dà la larghezza disponibile: da [wideBreakpoint] in
           // su le schede vanno su due colonne, sotto restano una colonna.
-          return LayoutBuilder(
-            builder: (BuildContext context, BoxConstraints constraints) {
-              final bool wide = constraints.maxWidth >= wideBreakpoint;
-              return Align(
-                alignment: Alignment.topCenter,
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: wide ? wideContentMaxWidth : contentMaxWidth,
+          return RefreshIndicator(
+            onRefresh: () => _refresh(ref),
+            child: LayoutBuilder(
+              builder: (BuildContext context, BoxConstraints constraints) {
+                final bool wide = constraints.maxWidth >= wideBreakpoint;
+                return Align(
+                  alignment: Alignment.topCenter,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: wide ? wideContentMaxWidth : contentMaxWidth,
+                    ),
+                    child: wide
+                        ? _TwoColumns(raids: list)
+                        : _OneColumn(raids: list),
                   ),
-                  child: wide
-                      ? _TwoColumns(raids: list)
-                      : _OneColumn(raids: list),
-                ),
-              );
-            },
+                );
+              },
+            ),
           );
         },
       ),
@@ -108,6 +124,9 @@ class _OneColumn extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView.builder(
+      // Sempre scorrevole: con poche schede la lista non riempie lo schermo e
+      // senza questo il gesto "tira per aggiornare" non partirebbe.
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(16),
       itemCount: raids.length + 1,
       itemBuilder: (BuildContext context, int index) {
@@ -129,6 +148,7 @@ class _TwoColumns extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(16),
       children: <Widget>[
         const _PageTitle('Prossimi raid'),

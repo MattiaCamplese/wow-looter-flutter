@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:wow_looter/features/auth/application/session_controller.dart';
@@ -90,6 +91,41 @@ void main() {
 
     expect(backend.count('GET', '/api/events'), 2);
     expect(find.text('Molten Core'), findsOneWidget);
+  });
+
+  testWidgets('tirando l\'elenco verso il basso i raid si rileggono', (
+    WidgetTester tester,
+  ) async {
+    final backend = FakeRaidsBackend(risposteNormali);
+    // Schermo da 800 px: il gesto parte oltre una soglia pari a un quarto
+    // dell'altezza, e con lo schermo alto di default (2400) 300 px non
+    // basterebbero.
+    await avviaConRaid(tester, backend, size: const Size(800, 800));
+    expect(backend.count('GET', '/api/events'), 1);
+
+    // `drag` verso il basso = il dito che tira la lista. Con due raid l'elenco
+    // non scorre: regge solo perché è sempre scorrevole.
+    await tester.drag(find.byType(ListView), const Offset(0, 300));
+    await tester.pumpAndSettle();
+
+    expect(backend.count('GET', '/api/events'), 2);
+    expect(find.text('Molten Core'), findsOneWidget);
+  });
+
+  testWidgets('tirando il dettaglio verso il basso il raid si rilegge', (
+    WidgetTester tester,
+  ) async {
+    final backend = FakeRaidsBackend(risposteNormali);
+    await avviaConRaid(tester, backend, size: const Size(800, 800));
+    await tester.tap(find.text('Molten Core'));
+    await tester.pumpAndSettle();
+    expect(backend.count('GET', '/api/events/$raidMcId'), 1);
+
+    await tester.drag(find.byType(ListView), const Offset(0, 300));
+    await tester.pumpAndSettle();
+
+    expect(backend.count('GET', '/api/events/$raidMcId'), 2);
+    expect(find.text('Thrall'), findsOneWidget);
   });
 
   testWidgets(
