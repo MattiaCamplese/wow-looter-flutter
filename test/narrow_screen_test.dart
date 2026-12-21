@@ -99,6 +99,7 @@ void main() {
         await tester.ensureVisible(find.text('Modifica'));
         await tester.tap(find.text('Modifica'));
         await tester.pumpAndSettle();
+        expect(find.text('Scegli il loot'), findsOneWidget);
         await tester.tap(find.text('Lucifron'));
         await tester.pumpAndSettle();
         expect(find.text('Spada di Prova'), findsOneWidget);
@@ -109,6 +110,13 @@ void main() {
         await avviaConRaid(tester, StaffBackend(), size: size);
         await tester.tap(find.text('Molten Core'));
         await tester.pumpAndSettle();
+        // La riga di Garrosh sta in fondo al roster: una `ListView` costruisce
+        // solo ciò che è vicino allo schermo, quindi prima si scorre fin lì.
+        await tester.scrollUntilVisible(
+          find.byTooltip('Gestisci Garrosh'),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
         expect(find.byTooltip('Gestisci Garrosh'), findsOneWidget);
         expect(find.byTooltip('Azioni staff'), findsOneWidget);
       });
