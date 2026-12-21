@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:wow_looter/app/theme/app_colors.dart';
-import 'package:wow_looter/features/raids/domain/raid.dart';
+import 'package:wow_looter/core/wow_classes.dart';
 import 'package:wow_looter/features/raids/presentation/wow_images.dart';
 
 /// Monta [child] con il tema vero e le immagini di rete spente.

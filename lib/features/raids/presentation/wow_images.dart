@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/app_colors.dart';
 import '../../../core/class_colors.dart';
-import '../domain/raid.dart';
+import '../../../core/wow_classes.dart';
 import 'labels.dart';
 
 /// Se caricare le immagini di WoW dalla rete (icone di oggetti, classi e
