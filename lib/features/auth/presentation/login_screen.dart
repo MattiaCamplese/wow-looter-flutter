@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/routes.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../core/api_client.dart';
+import '../../../core/config.dart';
 import '../../../core/providers.dart';
 import '../../../core/widgets/brand.dart';
 import '../application/bnet_status_provider.dart';
@@ -23,6 +24,11 @@ class LoginScreen extends ConsumerWidget {
     final TextTheme text = Theme.of(context).textTheme;
     final AppColors c = context.colors;
     final AsyncValue<bool> status = ref.watch(bnetStatusProvider);
+    // Perché il pulsante Battle.net non c'è: spento sul server, oppure
+    // versione online (vedi `bnetLoginEnabled`).
+    final String bnetOff = bnetLoginEnabled
+        ? 'Il login Battle.net non è attivo sul server'
+        : 'Nella versione online si entra come ospite';
 
     return AuthShell(
       child: Column(
@@ -61,7 +67,7 @@ class LoginScreen extends ConsumerWidget {
                 ),
               ],
             ),
-            data: (bool enabled) => enabled
+            data: (bool enabled) => enabled && bnetLoginEnabled
                 ? FilledButton(
                     style: FilledButton.styleFrom(
                       minimumSize: const Size(0, 48),
@@ -78,7 +84,7 @@ class LoginScreen extends ConsumerWidget {
                     child: const Text('Accedi con Battle.net'),
                   )
                 : Text(
-                    'Il login Battle.net non è attivo sul server',
+                    bnetOff,
                     textAlign: TextAlign.center,
                     style: text.bodyMedium?.copyWith(color: c.muted),
                   ),
