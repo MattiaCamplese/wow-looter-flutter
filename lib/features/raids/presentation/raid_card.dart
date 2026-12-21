@@ -138,7 +138,7 @@ class RaidCard extends StatelessWidget {
 /// mostrava solo un pezzo della scritta ("TEN" di Molten Core). Il banner
 /// incluso nell'app resta come riserva: offline, nei test, se non carica.
 class RaidBanner extends ConsumerWidget {
-  const RaidBanner({required this.raidId});
+  const RaidBanner({super.key, required this.raidId});
 
   final String raidId;
 
