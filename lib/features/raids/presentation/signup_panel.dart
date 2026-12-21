@@ -98,6 +98,14 @@ class _SignupPanelState extends ConsumerState<SignupPanel> {
     if (!user.isPlayer) {
       return const Text('Gli account staff non si iscrivono ai raid.');
     }
+    // L'ospite vede tutto ma non scrive: niente pulsanti che il backend
+    // rifiuterebbe con un 403.
+    if (user.isDemo) {
+      return const Text(
+        'Sei entrato come ospite: puoi guardare raid e roster, ma per '
+        'iscriverti e prenotare il loot serve l\'accesso con Battle.net.',
+      );
+    }
 
     // La mia riga nel roster, se mi sono già iscritto.
     RosterEntry? mine;

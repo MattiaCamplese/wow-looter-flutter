@@ -23,9 +23,11 @@ class LootPanel extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final CurrentUser? user = ref.watch(currentUserProvider).value;
-    // Mentre non so chi sono, o se sono staff, il pannello non serve:
-    // il pannello delle iscrizioni dice già perché.
-    if (user == null || !user.isPlayer) return const SizedBox.shrink();
+    // Mentre non so chi sono, se sono staff o un ospite della demo, il
+    // pannello non serve: il pannello delle iscrizioni dice già perché.
+    if (user == null || !user.isPlayer || user.isDemo) {
+      return const SizedBox.shrink();
+    }
 
     final TextTheme text = Theme.of(context).textTheme;
     final Raid raid = detail.raid;

@@ -218,4 +218,29 @@ void main() {
       ),
     );
   });
+
+  test('loginDemo: POST a /api/auth/demo, restituisce il token', () async {
+    late http.Request richiesta;
+    final repository = repositoryWith((http.Request request) async {
+      richiesta = request;
+      return http.Response('{"accessToken":"jwt-demo","user":{}}', 200);
+    });
+
+    expect(await repository.loginDemo(), 'jwt-demo');
+    expect(richiesta.method, 'POST');
+    expect(richiesta.url.path, '/api/auth/demo');
+  });
+
+  test('loginDemo con la demo spenta: errore con messaggio e 404', () async {
+    const String spenta = '{"message":"Accesso demo non disponibile"}';
+    final repository = repositoryWith((_) async => http.Response(spenta, 404));
+
+    try {
+      await repository.loginDemo();
+      fail('loginDemo doveva lanciare ApiException');
+    } on ApiException catch (error) {
+      expect(error.message, 'Accesso demo non disponibile');
+      expect(error.statusCode, 404);
+    }
+  });
 }

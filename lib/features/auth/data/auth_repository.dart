@@ -41,11 +41,19 @@ class AuthRepository {
       '/api/auth/staff/login',
       <String, Object?>{'username': username, 'password': password},
     );
-    final Object? token = json['accessToken'];
-    if (token is! String || token.isEmpty) {
-      throw const ApiException('Risposta del server non valida');
-    }
-    return token;
+    return _tokenFrom(json);
+  }
+
+  /// Accesso come ospite (`POST /api/auth/demo`): il backend restituisce il
+  /// token di un giocatore di prova **in sola lettura**, senza account.
+  /// Rifiuta ogni scrittura (iscrizioni, loot) con 403. Se la demo è spenta
+  /// sul server (`DEMO_LOGIN=off`) risponde 404 "Accesso demo non disponibile".
+  Future<String> loginDemo() async {
+    final Map<String, dynamic> json = await _api.postJson(
+      '/api/auth/demo',
+      const <String, Object?>{},
+    );
+    return _tokenFrom(json);
   }
 
   /// Chi sono (`GET /api/auth/me`, richiede il token). Con un token scaduto
@@ -90,6 +98,12 @@ class AuthRepository {
         'specId': specId,
       },
     );
+    return _tokenFrom(json);
+  }
+
+  /// Le tre chiamate di accesso rispondono tutte `{ "accessToken": "..." }`:
+  /// il controllo sta in un posto solo.
+  String _tokenFrom(Map<String, dynamic> json) {
     final Object? token = json['accessToken'];
     if (token is! String || token.isEmpty) {
       throw const ApiException('Risposta del server non valida');

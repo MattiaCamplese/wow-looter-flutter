@@ -8,11 +8,13 @@ import '../../../core/api_client.dart';
 import '../../../core/providers.dart';
 import '../../../core/widgets/brand.dart';
 import '../application/bnet_status_provider.dart';
+import '../application/session_controller.dart';
 import 'auth_shell.dart';
 
 /// Schermata di accesso. Chiede al backend se il login Battle.net è attivo
 /// e mostra i tre stati: caricamento, errore (con "Riprova"), pronto.
-/// Il pulsante porta il browser al login Battle.net.
+/// Il pulsante porta il browser al login Battle.net. Sotto c'è l'accesso
+/// come ospite (demo in sola lettura), che non dipende da Battle.net.
 class LoginScreen extends ConsumerWidget {
   const LoginScreen({super.key});
 
@@ -81,6 +83,8 @@ class LoginScreen extends ConsumerWidget {
                     style: text.bodyMedium?.copyWith(color: c.muted),
                   ),
           ),
+          const SizedBox(height: 12),
+          const _DemoLoginButton(),
           const SizedBox(height: 16),
           TextButton(
             onPressed: () => context.go(AppRoutes.staffLogin),
@@ -88,6 +92,69 @@ class LoginScreen extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// "Entra come ospite": chiede al backend un token demo e apre la sessione.
+///
+/// È un widget a parte con il suo stato locale (richiesta in corso, errore),
+/// così `LoginScreen` resta senza stato. ≈ un componente con due `useState`.
+class _DemoLoginButton extends ConsumerStatefulWidget {
+  const _DemoLoginButton();
+
+  @override
+  ConsumerState<_DemoLoginButton> createState() => _DemoLoginButtonState();
+}
+
+class _DemoLoginButtonState extends ConsumerState<_DemoLoginButton> {
+  bool _busy = false;
+  String? _error;
+
+  Future<void> _enter() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final String token = await ref.read(authRepositoryProvider).loginDemo();
+      // Come per lo staff: il router vede la sessione e porta ai raid.
+      ref.read(sessionProvider.notifier).signIn(token);
+    } on ApiException catch (error) {
+      // Durante l'attesa la schermata potrebbe essere sparita.
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = error.message;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        OutlinedButton(
+          style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
+          onPressed: _busy ? null : _enter,
+          child: _busy
+              ? const SizedBox(
+                  height: 20,
+                  width: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Text('Entra come ospite (sola lettura)'),
+        ),
+        if (_error != null) ...<Widget>[
+          const SizedBox(height: 8),
+          Text(
+            _error!,
+            textAlign: TextAlign.center,
+            style: TextStyle(color: context.colors.danger),
+          ),
+        ],
+      ],
     );
   }
 }
