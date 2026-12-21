@@ -157,10 +157,21 @@ class _Banner extends ConsumerWidget {
       fit: StackFit.expand,
       children: <Widget>[
         if (url != null && ref.watch(wowImagesOnlineProvider))
-          Image.network(
-            url,
-            fit: BoxFit.cover,
-            errorBuilder: (_, _, _) => local,
+          // Le texture del diario sono 512×512: l'illustrazione sta in alto a
+          // sinistra, con i bordi "strappati", e il resto è grigio. Ingrandisco
+          // e sposto per mostrare solo la parte pulita. `Transform` cambia
+          // solo il disegno, non la misura: va d'accordo con `IntrinsicHeight`.
+          ClipRect(
+            child: Transform.scale(
+              scale: 1.55,
+              alignment: const Alignment(-0.05, -0.6),
+              child: Image.network(
+                url,
+                fit: BoxFit.cover,
+                alignment: Alignment.topLeft,
+                errorBuilder: (_, _, _) => local,
+              ),
+            ),
           )
         else
           local,
