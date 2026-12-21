@@ -96,7 +96,12 @@ void main() {
         await tester.tap(find.text('Molten Core'));
         await tester.pumpAndSettle();
         await apriSchedaLoot(tester);
-        await tester.ensureVisible(find.text('Modifica'));
+        // Scorro col dito fino al pulsante, come farebbe chi usa l'app.
+        await tester.scrollUntilVisible(
+          find.text('Modifica'),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
         await tester.tap(find.text('Modifica'));
         await tester.pumpAndSettle();
         expect(find.text('Scegli il loot'), findsOneWidget);
