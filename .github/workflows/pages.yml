@@ -1,0 +1,64 @@
+# Versione online: a ogni push su main compila l'app per il web e la pubblica
+# su GitHub Pages (https://mattiacamplese.github.io/wow-looter-flutter/).
+name: Pubblica online
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Leggere il repo e pubblicare su Pages, nient'altro.
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Una pubblicazione alla volta; quella in corso non viene interrotta.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          channel: stable
+          cache: true
+
+      - name: Dipendenze
+        run: flutter pub get
+
+      # --base-href: il sito vive in /wow-looter-flutter/, non nella radice.
+      # BNET_LOGIN=false: online si entra come ospite (vedi lib/core/config.dart).
+      - name: Compilazione per il web
+        run: >
+          flutter build web --release
+          --base-href /wow-looter-flutter/
+          --dart-define=API_URL=https://wow-looter-backend.vercel.app
+          --dart-define=BNET_LOGIN=false
+
+      # Pages non conosce le rotte di Flutter: un indirizzo come
+      # /wow-looter-flutter/raids/<id> darebbe 404. Con 404.html uguale a
+      # index.html l'app si carica comunque e go_router apre la pagina giusta.
+      - name: Indirizzi diretti
+        run: cp build/web/index.html build/web/404.html
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
