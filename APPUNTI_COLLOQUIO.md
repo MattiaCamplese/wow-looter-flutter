@@ -644,3 +644,16 @@ Ha bisogno di uno stato locale: richiesta in corso e messaggio d'errore. Se lo m
 **Domande possibili**
 - *"Perché le immagini non sono nell'app, come i dati del loot?"* → Sono decine di icone (9 classi, 3 ruoli, 7 sfondi). Il sito React le prende già dallo stesso CDN, e il CDN permette il CORS. In più c'è il fallback. Il banner locale l'ho tenuto per avere un'immagine anche offline.
 - *"Come testi un'immagine di rete?"* → Non la testo: nei test la rete è spenta. Testo gli indirizzi, che sono funzioni pure, e il fallback, cioè quello che si vede quando l'immagine non c'è.
+
+### Passo 16: il guscio web pronto per il telefono (2026-12-21)
+
+**Cosa abbiamo fatto**
+- `web/index.html` e `web/manifest.json` avevano ancora i valori di default di Flutter: titolo "wow_looter", barra blu `#0175C2`. Ora: titolo e nome "WoW Looter", `theme-color` e sfondo `#0F172A` (lo stesso del tema scuro), `lang: it`.
+- Le icone dell'app (192 e 512, normali e "maskable") e la favicon erano il logo di Flutter. Le ho rifatte come il sigillo dell'app (`BrandMark`): disco blu con scudo su fondo scuro. Le "maskable" hanno il disco più piccolo, perché Android ritaglia l'icona con la sua forma (cerchio, squircle) e consuma i bordi.
+- `html, body { background: #0F172A }`: prima che Flutter parta la pagina era bianca, ora è già scura (niente lampo bianco).
+
+**Cos'è una PWA.** Un sito con un manifest (nome, icone, colori, `display: standalone`) che il telefono può "aggiungere alla home" e aprire senza barra del browser, come un'app. Flutter web genera già il manifest: va solo personalizzato. È l'equivalente di `manifest.webmanifest` in un progetto Vite con `vite-plugin-pwa`. Qui manca un service worker per l'uso offline: l'app c'è, ma senza rete non mostra i raid.
+
+**Domande possibili**
+- *"Come la fai diventare un'app vera?"* → Due strade. Veloce: PWA, già pronta, installabile dal browser. Completa: `flutter create --platforms android,ios` e la stessa base di codice diventa app nativa; il login Battle.net andrebbe riprogettato con un deep link, perché oggi torna a un URL web.
+- *"Cos'è un'icona maskable?"* → Un'icona con un'area sicura al centro: il sistema operativo la ritaglia con la forma che preferisce, e tutto ciò che sta fuori dall'80% centrale può sparire.
