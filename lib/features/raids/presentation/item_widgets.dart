@@ -3,13 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/quality_colors.dart';
 import '../domain/loot_catalog.dart';
-
-/// Se caricare le icone dalla rete. Nei test si spegne (`false`): il test
-/// runner gira in un vero Chrome, che altrimenti farebbe richieste vere a
-/// internet. È lo stesso schema di `useWebFontsProvider`.
-final Provider<bool> itemIconsOnlineProvider = Provider<bool>(
-  (Ref ref) => true,
-);
+import 'wow_images.dart';
 
 /// Le icone degli oggetti sono quelle di Wowhead (stesso CDN del sito e del
 /// bot Discord): `<base>/<nome icona>.jpg`, 56 px.
@@ -30,7 +24,7 @@ class ItemIcon extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final Color color = qualityColor(item.quality);
     final String? icon = item.icon;
-    final bool online = ref.watch(itemIconsOnlineProvider);
+    final bool online = ref.watch(wowImagesOnlineProvider);
 
     final Widget placeholder = Icon(
       Icons.diamond_outlined,

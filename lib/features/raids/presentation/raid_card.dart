@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -9,6 +10,7 @@ import '../../../core/widgets/app_card.dart';
 import '../../../core/wow_classes.dart';
 import '../domain/raid.dart';
 import 'labels.dart';
+import 'wow_images.dart';
 
 /// La scheda di un raid nell'elenco: banner a sinistra, ambito, titolo, data,
 /// posti per ruolo e la tua iscrizione. È la `RaidCard` del sito.
@@ -93,7 +95,7 @@ class RaidCard extends StatelessWidget {
                             for (final Role role in Role.values)
                               Chip(
                                 visualDensity: VisualDensity.compact,
-                                avatar: Icon(roleIcon(role), size: 14),
+                                avatar: RoleIcon(role: role, size: 16),
                                 label: Text(
                                   '${roleLabel(role)} '
                                   '${raid.accepted.of(role)}/${raid.slotsFor(role)}',
@@ -130,23 +132,38 @@ class RaidCard extends StatelessWidget {
 }
 
 /// L'immagine del raid, con una sfumatura scura verso il testo.
-class _Banner extends StatelessWidget {
+///
+/// Online è lo sfondo del raid nel diario di WoW (un paesaggio senza
+/// scritte): il banner con il nome, ritagliato in uno spazio stretto,
+/// mostrava solo un pezzo della scritta ("TEN" di Molten Core). Il banner
+/// incluso nell'app resta come riserva: offline, nei test, se non carica.
+class _Banner extends ConsumerWidget {
   const _Banner({required this.raidId});
 
   final String raidId;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final Widget local = Image.asset(
+      'assets/images/raid_banners/$raidId.png',
+      fit: BoxFit.cover,
+      // Un raid senza banner (o un'immagine che non carica) non rompe nulla.
+      errorBuilder: (BuildContext context, Object error, StackTrace? s) =>
+          ColoredBox(color: context.colors.night),
+    );
+    final String? url = raidBackgroundUrl(raidId);
+
     return Stack(
       fit: StackFit.expand,
       children: <Widget>[
-        Image.asset(
-          'assets/images/raid_banners/$raidId.png',
-          fit: BoxFit.cover,
-          // Un raid senza banner (o un'immagine che non carica) non rompe nulla.
-          errorBuilder: (BuildContext context, Object error, StackTrace? s) =>
-              ColoredBox(color: context.colors.night),
-        ),
+        if (url != null && ref.watch(wowImagesOnlineProvider))
+          Image.network(
+            url,
+            fit: BoxFit.cover,
+            errorBuilder: (_, _, _) => local,
+          )
+        else
+          local,
         const DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
