@@ -30,6 +30,16 @@ class RaidDetailScreen extends ConsumerWidget {
 
   final String raidId;
 
+  /// Rilegge il raid dal server (gesto "tira per aggiornare"). Come per
+  /// l'elenco, un errore non si rilancia: lo mostra `detail.when`.
+  Future<void> _refresh(WidgetRef ref) async {
+    try {
+      await ref.refresh(raidDetailProvider(raidId).future);
+    } on Object {
+      // L'errore lo mostra `detail.when`.
+    }
+  }
+
   /// Chiede conferma e poi elimina il raid. Si prendono messaggio e router
   /// prima di ogni `await`: dopo, questa pagina può non esistere più.
   Future<void> _confirmDelete(
@@ -115,23 +125,26 @@ class RaidDetailScreen extends ConsumerWidget {
           onRetry: () => ref.invalidate(raidDetailProvider(raidId)),
         ),
         // Larghezza disponibile → una colonna o due (vedi `core/layout.dart`).
-        data: (RaidDetail data) => LayoutBuilder(
-          builder: (BuildContext context, BoxConstraints constraints) {
-            final bool wide = constraints.maxWidth >= wideBreakpoint;
-            return Align(
-              alignment: Alignment.topCenter,
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxWidth: wide ? wideContentMaxWidth : contentMaxWidth,
+        data: (RaidDetail data) => RefreshIndicator(
+          onRefresh: () => _refresh(ref),
+          child: LayoutBuilder(
+            builder: (BuildContext context, BoxConstraints constraints) {
+              final bool wide = constraints.maxWidth >= wideBreakpoint;
+              return Align(
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: wide ? wideContentMaxWidth : contentMaxWidth,
+                  ),
+                  child: _DetailBody(
+                    detail: data,
+                    canManage: managed != null,
+                    wide: wide,
+                  ),
                 ),
-                child: _DetailBody(
-                  detail: data,
-                  canManage: managed != null,
-                  wide: wide,
-                ),
-              ),
-            );
-          },
+              );
+            },
+          ),
         ),
       ),
     );
@@ -220,11 +233,13 @@ class _DetailBody extends StatelessWidget {
 
     if (!wide) {
       return ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(16),
         children: <Widget>[...info, ...roster],
       );
     }
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(16),
       children: <Widget>[
         Row(

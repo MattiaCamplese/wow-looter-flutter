@@ -657,3 +657,17 @@ Ha bisogno di uno stato locale: richiesta in corso e messaggio d'errore. Se lo m
 **Domande possibili**
 - *"Come la fai diventare un'app vera?"* → Due strade. Veloce: PWA, già pronta, installabile dal browser. Completa: `flutter create --platforms android,ios` e la stessa base di codice diventa app nativa; il login Battle.net andrebbe riprogettato con un deep link, perché oggi torna a un URL web.
 - *"Cos'è un'icona maskable?"* → Un'icona con un'area sicura al centro: il sistema operativo la ritaglia con la forma che preferisce, e tutto ciò che sta fuori dall'80% centrale può sparire.
+
+### Passo 17: "tira per aggiornare" (2026-12-21)
+
+**Cosa abbiamo fatto**
+- Elenco dei raid e dettaglio sono avvolti in un `RefreshIndicator`: tirando la pagina verso il basso con il dito si rileggono i dati dal server, come nelle app da telefono. Il bottone ⟳ resta per chi usa il mouse.
+- Le liste hanno `AlwaysScrollableScrollPhysics`: se il contenuto è più corto dello schermo (due raid) la lista normalmente non scorre, e il gesto non partirebbe.
+- In `index.html`, `overscroll-behavior: none`: senza, Chrome su Android interpreta lo stesso gesto come "ricarica la pagina" e butta via lo stato dell'app.
+- `_refresh` cattura gli errori: dentro `onRefresh` un'eccezione non catturata resterebbe senza gestore. L'errore si vede comunque, perché `ref.refresh` mette il provider in errore e la schermata mostra "Riprova".
+
+**Equivalenti React/TS**: non c'è un componente nativo. In React si usa una libreria (`react-simple-pull-to-refresh`) o la si scrive con gli eventi `touchstart/touchmove`. In Flutter il widget è già nella libreria Material, e funziona con qualunque lista scorrevole che sta sotto di lui (`ScrollNotification` che risalgono l'albero).
+
+**Domande possibili**
+- *"Perché `ref.refresh(provider.future)` e non `ref.invalidate`?"* → `invalidate` segna il provider come da rifare ma ritorna subito; `refresh` ritorna il nuovo `Future`, e `onRefresh` deve aspettarlo per sapere quando togliere la rotellina.
+- *"Come hai testato un gesto?"* → `tester.drag(find.byType(ListView), Offset(0, 300))` simula il dito. Poi controllo sul backend finto che sia partita una seconda richiesta. Lo schermo di prova è basso perché la soglia del gesto è un quarto dell'altezza.
