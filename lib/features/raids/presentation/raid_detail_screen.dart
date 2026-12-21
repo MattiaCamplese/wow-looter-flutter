@@ -22,6 +22,7 @@ import 'labels.dart';
 import 'loot_panel.dart';
 import 'roster_menu.dart';
 import 'signup_panel.dart';
+import 'wow_images.dart';
 
 /// Dettaglio di un raid: dati e roster per ruolo.
 class RaidDetailScreen extends ConsumerWidget {
@@ -282,7 +283,7 @@ class _RoleSection extends StatelessWidget {
           children: <Widget>[
             Row(
               children: <Widget>[
-                Icon(roleIcon(role), size: 18, color: c.primary),
+                RoleIcon(role: role, size: 22, color: c.primary),
                 const SizedBox(width: 8),
                 Text(
                   '${roleLabel(role)} (${entries.length}/$slots)',
@@ -365,7 +366,8 @@ class _OthersSection extends StatelessWidget {
   }
 }
 
-/// Una riga del roster: il nome, nel colore della classe, e sotto classe e spec.
+/// Una riga del roster: icona della classe, il nome nel colore della classe e
+/// sotto classe e spec.
 class _RosterTile extends StatelessWidget {
   const _RosterTile({
     required this.entry,
@@ -384,6 +386,7 @@ class _RosterTile extends StatelessWidget {
     return ListTile(
       dense: true,
       contentPadding: EdgeInsets.zero,
+      leading: ClassIcon(classId: entry.classId),
       title: Text(
         entry.name,
         style: TextStyle(

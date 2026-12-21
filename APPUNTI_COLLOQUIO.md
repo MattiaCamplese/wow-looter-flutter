@@ -622,3 +622,25 @@ Ha bisogno di uno stato locale: richiesta in corso e messaggio d'errore. Se lo m
 **Domande possibili**
 - *"Come la pubblichi?"* → GitHub Actions: compila con `flutter build web` e carica la cartella `build/web` su Pages. Sono file statici (HTML, JS, WebAssembly e asset): non serve un server Node.
 - *"Cos'è `bool.fromEnvironment`?"* → Una costante risolta in compilazione, come `API_URL`. ≈ `import.meta.env` di Vite. Essendo `const`, il compilatore elimina anche il ramo che non serve.
+
+### Passo 15: immagini di WoW (sfondi dei raid, icone di classe, pallini dei ruoli) (2026-12-21)
+
+**Cosa abbiamo fatto**
+- **Sfondo dei raid**: nella scheda del raid c'era il banner con il nome, e in uno spazio stretto si leggeva solo un pezzo della scritta ("TEN" di Molten Core). Ora c'è lo sfondo del raid preso dal diario delle spedizioni di WoW, un paesaggio senza scritte, come nella `RaidCard` del sito React. Il banner incluso nell'app resta come riserva.
+- **Pallini dei ruoli**: le icone tonde del Group Finder di WoW (scudo, croce, spada) nei chip "Tank 2/2" e nei titoli del roster. Sono le stesse di `ROLE_IMG` nel frontend React.
+- **Icone di classe**: un quadratino con l'icona della classe accanto a ogni nome, nel roster e nelle prenotazioni del loot, come la `ClassBadge` del sito.
+- Tutto sta in un file, `wow_images.dart`: gli indirizzi delle immagini e due widget (`RoleIcon`, `ClassIcon`). L'interruttore per la rete, che si chiamava `itemIconsOnlineProvider`, ora è `wowImagesOnlineProvider`, perché non vale più solo per gli oggetti.
+
+**Il fallback come scelta di progetto.** Ogni immagine di rete ha un `errorBuilder`: il pallino torna l'icona Material, la classe diventa un quadrato del suo colore, il raid torna il banner incluso nell'app. Se il CDN di Wowhead non risponde l'app resta usabile, e nei test (rete spenta) si vedono proprio i fallback. ≈ in React, l'`onError` di `WowIcon` che mostra l'icona lucide.
+
+**Equivalenti React/TS**
+
+| Flutter | React |
+|---|---|
+| `Image.network(url, errorBuilder: …)` | `<img src onError={() => setFailed(true)}>` |
+| `ClipRRect(borderRadius: …)` | `rounded-md overflow-hidden` |
+| `switch` che restituisce un valore (`switch (raidId) { 'mc' => …, _ => null }`) | una mappa `Record<string, string>` con il caso `undefined` |
+
+**Domande possibili**
+- *"Perché le immagini non sono nell'app, come i dati del loot?"* → Sono decine di icone (9 classi, 3 ruoli, 7 sfondi). Il sito React le prende già dallo stesso CDN, e il CDN permette il CORS. In più c'è il fallback. Il banner locale l'ho tenuto per avere un'immagine anche offline.
+- *"Come testi un'immagine di rete?"* → Non la testo: nei test la rete è spenta. Testo gli indirizzi, che sono funzioni pure, e il fallback, cioè quello che si vede quando l'immagine non c'è.

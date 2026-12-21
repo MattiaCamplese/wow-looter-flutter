@@ -12,6 +12,7 @@ import '../application/raids_providers.dart';
 import '../domain/loot_catalog.dart';
 import '../domain/raid.dart';
 import 'item_widgets.dart';
+import 'wow_images.dart';
 
 /// "Il tuo loot": gli oggetti che hai prenotato (soft reserve) e il modo di
 /// sceglierli. Si può prenotare solo con l'iscrizione **accettata**.
@@ -159,6 +160,7 @@ class ReservationsSection extends ConsumerWidget {
               ListTile(
                 dense: true,
                 contentPadding: EdgeInsets.zero,
+                leading: ClassIcon(classId: r.classId),
                 // Il nome nel colore della classe, come nel roster.
                 title: Text(
                   r.name,

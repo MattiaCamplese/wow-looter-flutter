@@ -6,13 +6,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:wow_looter/app/theme/app_colors.dart';
 import 'package:wow_looter/features/raids/domain/loot_catalog.dart';
 import 'package:wow_looter/features/raids/presentation/item_widgets.dart';
+import 'package:wow_looter/features/raids/presentation/wow_images.dart';
 
 import 'support/loot_fixtures.dart';
 
 /// Monta [child] in un'app minima con il tema vero.
 Widget _app(Widget child) => ProviderScope(
   // Niente rete: le icone restano segnaposto.
-  overrides: [itemIconsOnlineProvider.overrideWithValue(false)],
+  overrides: [wowImagesOnlineProvider.overrideWithValue(false)],
   child: MaterialApp(
     theme: ThemeData(
       extensions: const <ThemeExtension<dynamic>>[AppColors.lichKing],
